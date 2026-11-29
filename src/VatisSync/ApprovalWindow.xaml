@@ -19,7 +19,7 @@
         </StackPanel>
 
         <!-- One section per connected station that would change; filled in code (see ApprovalWindow.xaml.cs) -->
-        <ScrollViewer x:Name="Scroller" Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="True">
+        <ScrollViewer x:Name="Scroller" Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <StackPanel x:Name="Sections"/>
         </ScrollViewer>
 
