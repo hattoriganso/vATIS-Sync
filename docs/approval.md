@@ -28,9 +28,6 @@ Set it under **Settings**, in **Changes to a connected ATIS**:
 
 ![The General tab of the Settings window](images/settings-general.png)
 
-An older version also had "Ask me before any change". It was removed; a settings file that still says so is read as
-the default.
-
 An airport is asked about as a whole. KMIA_A (arrival) and KMIA_D (departure) are two stations of one airport, and
 they are always synced together or not at all, so the answer covers every station of the airport. See
 [One airport, one answer](#one-airport-one-answer).

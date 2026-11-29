@@ -105,7 +105,6 @@ public sealed partial class MainViewModel : ObservableObject
         DefaultRules = new RuleSetEditor(_settings.DisabledRules, Save);
         DefaultFrequencies = new FrequencySetEditor(_settings.Frequencies, Save);
 
-        MigrateLegacyAirportSettings();
         _selectedPage = Overview; // the airport list starts empty: it is filled only from what vATIS reports
 
         Airports.CollectionChanged += (_, _) =>
@@ -345,19 +344,6 @@ public sealed partial class MainViewModel : ObservableObject
         // The summary shows the effect of these settings, so it follows them.
         page.Summary.MarkDirty();
         if (ReferenceEquals(page, SelectedAirport)) page.Summary.ScheduleRefresh();
-    }
-
-    /// <summary>
-    /// Older versions kept the airport list and each airport's settings in settings.json. The per-airport settings move into
-    /// the Airports folder (files that already exist are left alone) and both are cleared from settings.json.
-    /// </summary>
-    private void MigrateLegacyAirportSettings()
-    {
-        if (_settings.AirportOverrides.Count == 0 && _settings.KnownAirports.Count == 0) return;
-        var imported = _airportFiles.ImportMissing(_settings.AirportOverrides);
-        if (imported > 0) AddLog(Messages.Get(Msg.AirportsImported, new { count = imported }), LogKind.Success);
-        _settings = _settings with { AirportOverrides = [], KnownAirports = [] };
-        _store.Save(_settings);
     }
 
     private void InsertAirport(AirportViewModel page)

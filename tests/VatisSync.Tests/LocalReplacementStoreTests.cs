@@ -4,7 +4,7 @@ namespace VatisSync.Tests;
 
 public class LocalReplacementStoreTests : TempDirTests
 {
-    private const string BuiltIn = """
+    private const string SampleFile = """
         {"replacements":{
           "KSFO":{"CLSD":"CLOSED","TFR":"TFR%r"},
           "KOAK":{"OTS":"OUT OF SERVICE"}
@@ -13,8 +13,7 @@ public class LocalReplacementStoreTests : TempDirTests
 
     private string UserFile => Path.Combine(Dir, "user", "replacements.json");
 
-    private LocalReplacementStore Store(string? userPath = null, string builtIn = BuiltIn) =>
-        new(userPath ?? UserFile, builtIn);
+    private LocalReplacementStore Store() => new(UserFile);
 
     private static async Task<ReplacementRules> Rules(LocalReplacementStore s, string airport) =>
         (await s.GetAsync([airport])).TryGetValue(airport, out var r) ? r : [];
@@ -24,7 +23,7 @@ public class LocalReplacementStoreTests : TempDirTests
     [Fact]
     public void Parse_keeps_rule_order()
     {
-        var all = LocalReplacementStore.Parse(BuiltIn)!;
+        var all = LocalReplacementStore.Parse(SampleFile)!;
         Assert.Equal(["CLSD", "TFR"], all["KSFO"].Select(r => r.Key));
         Assert.Equal("OUT OF SERVICE", all["KOAK"].Single().Value);
     }
@@ -58,67 +57,42 @@ public class LocalReplacementStoreTests : TempDirTests
     [InlineData("""{"replacements":[]}""")]
     public void Parse_rejects_wrong_shapes(string json) => Assert.Null(LocalReplacementStore.Parse(json));
 
-    // ---- built-in rules ----
-
-    [Fact]
-    public async Task Embedded_built_in_file_is_present_and_valid()
-    {
-        // Proves the resource is compiled in and parses; it ships empty until we author rules.
-        var store = new LocalReplacementStore(userFilePath: null);
-        Assert.Empty(await store.GetAsync(["KSFO", "KMIA"]));
-    }
+    // ---- reading the file ----
 
     [Fact]
     public async Task Returns_only_requested_airports_case_insensitively()
     {
+        Write("user/replacements.json", SampleFile);
         var result = await Store().GetAsync(["ksfo", "KJFK", "KSFO"]);
         Assert.Equal(["ksfo"], result.Keys);
         Assert.Equal(2, result["ksfo"].Count);
     }
 
     [Fact]
-    public async Task Works_with_no_user_file_present()
+    public async Task No_file_means_no_rules()
     {
-        Assert.Equal(2, (await Rules(Store(), "KSFO")).Count);
+        Assert.Empty(await Store().GetAsync(["KSFO"]));
+        Assert.Empty(await new LocalReplacementStore(userFilePath: null).GetAsync(["KSFO"]));
     }
 
     [Fact]
-    public async Task Null_user_path_means_built_in_only()
+    public async Task Rules_keep_the_order_they_are_written_in()
     {
-        var store = new LocalReplacementStore(userFilePath: null, BuiltIn);
-        Assert.Equal(2, (await Rules(store, "KSFO")).Count);
-    }
-
-    // ---- user rules ----
-
-    [Fact]
-    public async Task User_rules_apply_after_built_in_rules_for_the_same_airport()
-    {
-        Write("user/replacements.json", """{"replacements":{"KSFO":{"CRANE":""}}}""");
-        var rules = await Rules(Store(), "KSFO");
-        Assert.Equal(["CLSD", "TFR", "CRANE"], rules.Select(r => r.Key));
-    }
-
-    [Fact]
-    public async Task User_can_add_an_airport_the_built_in_file_lacks()
-    {
-        Write("user/replacements.json", """{"replacements":{"KJFK":{"BIRD ACTIVITY.*":""}}}""");
-        var store = Store();
-        Assert.Single(await Rules(store, "KJFK"));
-        Assert.Equal(2, (await Rules(store, "KSFO")).Count); // others unaffected
+        Write("user/replacements.json", """{"replacements":{"KSFO":{"CLSD":"CLOSED","TFR":"","CRANE":""}}}""");
+        Assert.Equal(["CLSD", "TFR", "CRANE"], (await Rules(Store(), "KSFO")).Select(r => r.Key));
     }
 
     [Fact]
     public async Task Editing_the_user_file_takes_effect_without_restarting()
     {
         var store = Store();
-        Assert.Equal(2, (await Rules(store, "KSFO")).Count);
+        Assert.Empty(await Rules(store, "KSFO"));
 
         Write("user/replacements.json", """{"replacements":{"KSFO":{"A":""}}}""");
-        Assert.Equal(3, (await Rules(store, "KSFO")).Count);
+        Assert.Single(await Rules(store, "KSFO"));
 
         Write("user/replacements.json", """{"replacements":{"KSFO":{"A":"","BB":"","CCC":""}}}""");
-        Assert.Equal(5, (await Rules(store, "KSFO")).Count);
+        Assert.Equal(3, (await Rules(store, "KSFO")).Count);
     }
 
     [Fact]
@@ -126,10 +100,10 @@ public class LocalReplacementStoreTests : TempDirTests
     {
         var path = Write("user/replacements.json", """{"replacements":{"KSFO":{"A":""}}}""");
         var store = Store();
-        Assert.Equal(3, (await Rules(store, "KSFO")).Count);
+        Assert.Single(await Rules(store, "KSFO"));
 
         File.Delete(path);
-        Assert.Equal(2, (await Rules(store, "KSFO")).Count);
+        Assert.Empty(await Rules(store, "KSFO"));
     }
 
     // ---- bad user files ----
@@ -141,10 +115,10 @@ public class LocalReplacementStoreTests : TempDirTests
         var store = Store();
         var warnings = new List<string>();
         store.Warning += warnings.Add;
-        Assert.Equal(3, (await Rules(store, "KSFO")).Count);
+        Assert.Single(await Rules(store, "KSFO"));
 
         Write("user/replacements.json", "{ this is not valid json");
-        Assert.Equal(3, (await Rules(store, "KSFO")).Count); // still the last good
+        Assert.Single(await Rules(store, "KSFO")); // still the last good
         await Rules(store, "KSFO");
         await Rules(store, "KSFO");
 
@@ -159,11 +133,11 @@ public class LocalReplacementStoreTests : TempDirTests
         var store = Store();
         var warnings = new List<string>();
         store.Warning += warnings.Add;
-        Assert.Equal(2, (await Rules(store, "KSFO")).Count);
+        Assert.Empty(await Rules(store, "KSFO"));
         Assert.Single(warnings);
 
         Write("user/replacements.json", """{"replacements":{"KSFO":{"A":"","B":""}}}""");
-        Assert.Equal(4, (await Rules(store, "KSFO")).Count);
+        Assert.Equal(2, (await Rules(store, "KSFO")).Count);
     }
 
     [Fact]
@@ -184,7 +158,7 @@ public class LocalReplacementStoreTests : TempDirTests
     [Fact]
     public async Task A_user_rule_changes_the_text_that_reaches_vatis()
     {
-        Write("user/replacements.json", """{"replacements":{"KSFO":{"CTC GC FOR PUSH":""}}}""");
+        Write("user/replacements.json", """{"replacements":{"KSFO":{"CTC GC FOR PUSH":"","CLSD":"CLOSED"}}}""");
         var rules = await Rules(Store(), "KSFO");
 
         var entry = new DatisEntry("KSFO", "combined",
@@ -194,7 +168,7 @@ public class LocalReplacementStoreTests : TempDirTests
 
         Assert.DoesNotContain("CTC GC", result.AirportConditions);
         Assert.Contains("ILS RWY 28R IN USE.", result.AirportConditions);
-        Assert.Contains("TWY B CLOSED", result.AirportConditions); // the built-in rule applied too
+        Assert.Contains("TWY B CLOSED", result.AirportConditions); // and the next rule after it
     }
 
     [Fact]
@@ -210,6 +184,7 @@ public class LocalReplacementStoreTests : TempDirTests
         using var cts = new CancellationTokenSource();
         cts.Cancel();
         // Local reads are synchronous and instant, so a cancelled token is simply ignored.
+        Write("user/replacements.json", SampleFile);
         Assert.Equal(2, (await Store().GetAsync(["KSFO"], cts.Token))["KSFO"].Count);
     }
 }

@@ -109,7 +109,6 @@ public static class Msg
     public static readonly MessageKey AirportsReadFailed = new("airports.read-failed", "icao", "path", "reason");
     public static readonly MessageKey AirportsSaveFailed = new("airports.save-failed", "icao", "path", "reason");
     public static readonly MessageKey AirportsFolderFailed = new("airports.folder-failed", "path", "reason");
-    public static readonly MessageKey AirportsImported = new("airports.imported", "count");
     public static readonly MessageKey StartupFailed = new("startup.failed");
     public static readonly MessageKey ConnectInvalidAirport = new("connect.invalid-airport", "text");
     public static readonly MessageKey AppUnexpected = new("app.unexpected", "path");

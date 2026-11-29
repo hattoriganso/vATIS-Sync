@@ -50,18 +50,6 @@ public sealed record AppSettings
     /// <summary>Default per-position handling of frequencies. Roles not listed are Off. Airports may customize their own.</summary>
     public Dictionary<FrequencyRole, FrequencySetting> Frequencies { get; init; } = [];
 
-    /// <summary>
-    /// Legacy. Older versions remembered the airport list here; it now comes only from the open vATIS profile. Read once so
-    /// nothing is lost, then cleared.
-    /// </summary>
-    public List<string> KnownAirports { get; init; } = [];
-
-    /// <summary>
-    /// Legacy. Older versions kept each airport's own settings here; they now live one file per airport in the Airports
-    /// folder (<see cref="AirportFileStore"/>) and are moved there on first start, then this is cleared.
-    /// </summary>
-    public Dictionary<string, AirportSettings> AirportOverrides { get; init; } = [];
-
     public bool StartSyncOnLaunch { get; init; }
 
     public bool StartWithWindows { get; init; }
@@ -91,8 +79,6 @@ public sealed record AppSettings
         Airports = CleanIcaos(Airports),
         DisabledRules = (DisabledRules ?? []).Where(r => !string.IsNullOrWhiteSpace(r)).Distinct().ToList(),
         Frequencies = CleanFrequencies(Frequencies),
-        KnownAirports = CleanIcaos(KnownAirports),
-        AirportOverrides = CleanOverrides(AirportOverrides),
     };
 
     public SyncOptions ToSyncOptions()
@@ -109,7 +95,6 @@ public sealed record AppSettings
             DisabledRules = n.DisabledRules,
             Approval = n.Approval,
             Frequencies = n.Frequencies.ToDictionary(kv => kv.Key, kv => FrequencyDetector.Usable(kv.Value)),
-            PerAirport = n.AirportOverrides.ToDictionary(kv => kv.Key, kv => kv.Value.Resolve(n)),
         };
     }
 
@@ -121,20 +106,6 @@ public sealed record AppSettings
             .Where(kv => kv.Value is not null)
             .Where(kv => kv.Value.Mode != FrequencyMode.Off)
             .ToDictionary(kv => kv.Key, kv => kv.Value with { Frequency = kv.Value.Frequency?.Trim() });
-
-    /// <summary>ICAO keys upper-cased; entries that follow the defaults everywhere are dropped.</summary>
-    private static Dictionary<string, AirportSettings> CleanOverrides(Dictionary<string, AirportSettings>? overrides)
-    {
-        var result = new Dictionary<string, AirportSettings>();
-        foreach (var (key, value) in overrides ?? [])
-        {
-            var icao = key?.Trim().ToUpperInvariant() ?? "";
-            if (icao.Length != 4 || !icao.All(char.IsLetterOrDigit) || value is null) continue;
-            var cleaned = value.Cleaned();
-            if (!cleaned.IsDefault) result[icao] = cleaned;
-        }
-        return result;
-    }
 
     private static List<string> CleanIcaos(IEnumerable<string>? airports) =>
         (airports ?? []).Select(a => a?.Trim().ToUpperInvariant() ?? "")

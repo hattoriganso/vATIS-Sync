@@ -127,7 +127,7 @@ Limits: only the exact phrase `TFR IN EFFECT` is matched. Other TFR wording is l
 
 Not to be confused with an airport's own *settings* (which built-in rules and frequency modes it uses, kept in the
 [Airports folder](airports.md#the-airports-folder)). This section is about your own text replacements for a single
-airport, which live in a JSON file. The built-in one ships empty. Yours lives at:
+airport, which live in a JSON file at:
 
 ```
 %APPDATA%\VatisSync\replacements.json
@@ -145,7 +145,7 @@ airport, which live in a JSON file. The built-in one ships empty. Yours lives at
 ```
 
 - Keys are regular expressions. Values are what to put in their place. An empty value removes the match.
-- Rules run in the order written. Your rules run after the built-in file's rules for the same airport.
+- Rules run in the order written.
 - In a replacement, `\1` refers to the first capture group. `%r` is removed, for compatibility with old rule files.
 - Comments (`//`) and trailing commas are allowed.
 - The file is re-read when it changes, so no restart is needed. If it is invalid, the last good copy is kept and a

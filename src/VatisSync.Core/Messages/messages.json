@@ -208,9 +208,6 @@
   // Yellow bar and Log, when the Airports folder itself can't be read.   {path}, {reason}
   "airports.folder-failed": "Couldn't read the Airports folder. ({path}: {reason})",
 
-  // Log, once, when settings kept by an older version are moved into the Airports folder.   {count}
-  "airports.imported": "Moved the settings of {count} {count?airport|airports} into the Airports folder.",
-
   // Log, when the Windows startup option can't be changed.
   "startup.failed": "Couldn't change the Windows startup setting.",
 

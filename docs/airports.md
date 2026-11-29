@@ -155,9 +155,3 @@ Editing by hand:
   were set to keep the real text.
 - If a file cannot be read (it is not valid TOML), the app sets it aside as `KSFO.toml.broken`, warns you, and uses the
   default settings for that airport. What you wrote is not overwritten.
-
-### From older versions
-
-Earlier versions kept the airport list and each airport's settings inside `settings.json`. The first time the new version
-starts, the per-airport settings are moved into the Airports folder (a file that already exists is left alone) and removed
-from `settings.json`. The airport list itself is no longer remembered.

@@ -7,7 +7,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Rules\replacements.json" />
     <EmbeddedResource Include="Rules\builtin-rules.json" />
     <EmbeddedResource Include="Messages\messages.json" />
   </ItemGroup>

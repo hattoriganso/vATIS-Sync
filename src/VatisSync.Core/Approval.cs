@@ -15,8 +15,8 @@ public enum ApprovalMode
 }
 
 /// <summary>
-/// Reads the mode from settings.json. Anything but "Never" means RunwayChanges, so a file written by an older version
-/// (which also had an "Always" mode, since removed) still loads and keeps all of its other settings.
+/// Reads the mode from settings.json. Anything but "Never" means RunwayChanges, so a value mistyped by hand falls back to
+/// asking, and the rest of the file still loads.
 /// </summary>
 public sealed class ApprovalModeConverter : JsonConverter<ApprovalMode>
 {

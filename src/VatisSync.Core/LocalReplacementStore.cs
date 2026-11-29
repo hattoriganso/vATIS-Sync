@@ -1,16 +1,11 @@
-using System.Reflection;
 using System.Text.Json;
 
 namespace VatisSync.Core;
 
 /// <summary>
-/// Per-airport text cleanup rules, read from local files only (nothing is downloaded):
-/// <list type="number">
-/// <item>the rules built into the app (<c>Rules/replacements.json</c>, embedded), then</item>
-/// <item>the user's own file, by default <c>%APPDATA%\VatisSync\replacements.json</c>.</item>
-/// </list>
-/// For an airport, built-in rules apply first and the user's after them. The user's file is re-read
-/// whenever it changes, so edits take effect on the next refresh without restarting.
+/// The user's own per-airport text cleanup rules, read from a local file (nothing is downloaded), by default
+/// <c>%APPDATA%\VatisSync\replacements.json</c>. The file is re-read whenever it changes, so edits take effect on the
+/// next refresh without restarting.
 /// <para>
 /// File format: <c>{"replacements": {"KSFO": {"regex": "replacement"}}}</c>. Keys are regular expressions
 /// (.NET syntax); an empty replacement removes the match, along with any trailing <c>, . ;</c>.
@@ -19,23 +14,15 @@ namespace VatisSync.Core;
 public sealed class LocalReplacementStore : IReplacementSource
 {
     private readonly string? _userFilePath;
-    private readonly Dictionary<string, ReplacementRules> _builtIn;
 
     private (DateTime WriteTimeUtc, long Length)? _userFileStamp;
     private Dictionary<string, ReplacementRules> _user = new(StringComparer.OrdinalIgnoreCase);
-    private Dictionary<string, ReplacementRules> _merged;
 
     /// <summary>Raised (not thrown) when the user's file can't be read or parsed. The last good copy stays in use.</summary>
     public event Action<string>? Warning;
 
     /// <param name="userFilePath">Null disables the user file.</param>
-    /// <param name="builtInJson">Rules to use instead of the embedded ones (for tests).</param>
-    public LocalReplacementStore(string? userFilePath = null, string? builtInJson = null)
-    {
-        _userFilePath = userFilePath;
-        _builtIn = Parse(builtInJson ?? ReadEmbedded()) ?? new(StringComparer.OrdinalIgnoreCase);
-        _merged = Merge(_builtIn, _user);
-    }
+    public LocalReplacementStore(string? userFilePath = null) => _userFilePath = userFilePath;
 
     public static string DefaultUserFilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "VatisSync", "replacements.json");
@@ -47,7 +34,7 @@ public sealed class LocalReplacementStore : IReplacementSource
 
         var result = new Dictionary<string, ReplacementRules>(StringComparer.OrdinalIgnoreCase);
         foreach (var a in airports.Distinct(StringComparer.OrdinalIgnoreCase))
-            if (_merged.TryGetValue(a, out var rules)) result[a] = rules;
+            if (_user.TryGetValue(a, out var rules)) result[a] = rules;
         return Task.FromResult<IReadOnlyDictionary<string, ReplacementRules>>(result);
     }
 
@@ -89,16 +76,6 @@ public sealed class LocalReplacementStore : IReplacementSource
                 return;
             }
         }
-        _merged = Merge(_builtIn, _user);
-    }
-
-    private static Dictionary<string, ReplacementRules> Merge(
-        Dictionary<string, ReplacementRules> builtIn, Dictionary<string, ReplacementRules> user)
-    {
-        var merged = new Dictionary<string, ReplacementRules>(builtIn, StringComparer.OrdinalIgnoreCase);
-        foreach (var (airport, rules) in user)
-            merged[airport] = merged.TryGetValue(airport, out var existing) ? [.. existing, .. rules] : rules;
-        return merged;
     }
 
     /// <summary>Returns null if the JSON isn't a valid rules file.</summary>
@@ -128,15 +105,6 @@ public sealed class LocalReplacementStore : IReplacementSource
         {
             return null;
         }
-    }
-
-    private static string ReadEmbedded()
-    {
-        var assembly = typeof(LocalReplacementStore).Assembly;
-        var name = assembly.GetManifestResourceNames().Single(n => n.EndsWith("replacements.json", StringComparison.Ordinal));
-        using var stream = assembly.GetManifestResourceStream(name)!;
-        using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
     }
 }
 

@@ -88,18 +88,6 @@ public sealed class AirportFileStore(string? folder = null)
         }
     }
 
-    /// <summary>Writes a file for each airport that does not have one yet (used to bring over settings from an older version).</summary>
-    public int ImportMissing(IEnumerable<KeyValuePair<string, AirportSettings>> airports)
-    {
-        var imported = 0;
-        foreach (var (icao, settings) in airports)
-        {
-            if (!IsIcao(icao) || File.Exists(PathFor(icao)) || settings.Cleaned().IsDefault) continue;
-            if (Save(icao, settings)) imported++;
-        }
-        return imported;
-    }
-
     // Reading
 
     private AirportSettings? TryRead(string icao, string path)

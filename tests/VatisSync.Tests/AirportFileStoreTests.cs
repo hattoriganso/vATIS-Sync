@@ -181,25 +181,6 @@ public class AirportFileStoreTests : TempDirTests
     }
 
     [Fact]
-    public void ImportMissing_brings_old_settings_over_without_overwriting_or_storing_defaults()
-    {
-        var store = Store();
-        store.Save("KSFO", new AirportSettings { UseDefaultRules = false, DisabledRules = ["flight-service-pointers"] }); // newer than the old settings
-
-        var imported = store.ImportMissing(new Dictionary<string, AirportSettings>
-        {
-            ["KSFO"] = Custom(),              // already has a file: left alone
-            ["KOAK"] = Custom(),              // imported
-            ["KMIA"] = new AirportSettings(), // nothing to keep
-        });
-
-        Assert.Equal(1, imported);
-        Assert.Equal(["flight-service-pointers"], store.Load("KSFO")!.DisabledRules);
-        Assert.NotNull(store.Load("KOAK"));
-        Assert.Null(store.Load("KMIA"));
-    }
-
-    [Fact]
     public void A_loaded_file_resolves_against_the_defaults_like_any_other_airport_settings()
     {
         var store = Store();
