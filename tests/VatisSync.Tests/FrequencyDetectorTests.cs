@@ -192,7 +192,8 @@ public class FrequencyDetectorTests(ITestOutputHelper output)
     [Theory]
     [InlineData("121.9", true)] [InlineData("118.0", true)] [InlineData("136.975", true)]
     [InlineData("117.95", false)] [InlineData("137.0", false)] [InlineData("121,9", false)] [InlineData(null, false)]
-    public void Frequency_validation(string? value, bool valid) => Assert.Equal(valid, FrequencyDetector.IsValidFrequency(value));
+    public void Frequency_validation(string? value, bool valid) =>
+        Assert.Equal(valid, FrequencyDetector.Check(value) == FrequencyCheck.Ok);
 
     [Theory]
     [InlineData("121.9", null)]
@@ -207,10 +208,43 @@ public class FrequencyDetectorTests(ITestOutputHelper output)
     [InlineData("abc", "frequency.not-a-frequency")]
     public void Problem_says_why_a_frequency_cannot_be_used(string? value, string? expectedKey)
     {
-        var problem = FrequencyDetector.Problem(value);
+        var problem = FrequencyCheckText.Problem(value);
         if (expectedKey is null) { Assert.Null(problem); return; }
         var key = new[] { Msg.FrequencyMissing, Msg.FrequencyOutOfBand, Msg.FrequencyNotAFrequency }.Single(k => k.Id == expectedKey);
         Assert.Equal(Messages.Get(key, new { value = value?.Trim() }), problem);
+    }
+
+    [Theory]
+    [InlineData(" 121.9 ", FrequencyCheck.Ok)]
+    [InlineData("1.5", FrequencyCheck.OutOfBand)]
+    [InlineData(".5", FrequencyCheck.OutOfBand)]
+    [InlineData("0121.9", FrequencyCheck.NotAFrequency)]
+    [InlineData("121.", FrequencyCheck.NotAFrequency)]
+    [InlineData("-121.9", FrequencyCheck.NotAFrequency)]
+    [InlineData("١٢١.٩", FrequencyCheck.NotAFrequency)] // digits that are not ASCII must not reach the number parser
+    public void Check_sorts_typed_values(string value, FrequencyCheck expected) =>
+        Assert.Equal(expected, FrequencyDetector.Check(value));
+
+    [Fact]
+    public void Frequencies_written_with_other_digits_in_the_text_are_left_alone()
+    {
+        const string text = "CTC GND ON ١٢١.٩.";
+        Assert.Equal(text, FrequencyDetector.Apply(text, One(FrequencyRole.Ground, Remove)));
+    }
+
+    [Fact]
+    public void An_airport_keeps_an_unusable_override_as_typed_so_the_summary_can_say_why()
+    {
+        var defaults = new AirportRules([], new Dictionary<FrequencyRole, FrequencySetting>
+        {
+            [FrequencyRole.Ground] = Override("12x.9"),
+        });
+        var rules = new AirportSettings().Resolve(defaults);
+
+        Assert.Equal("12x.9", rules.Frequencies[FrequencyRole.Ground].Frequency);
+        Assert.NotNull(FrequencyCheckText.Problem(rules.Frequencies[FrequencyRole.Ground].Frequency));
+        const string text = "CTC GND ON 121.9.";
+        Assert.Equal(text, FrequencyDetector.Apply(text, rules.Frequencies)); // and the text is untouched
     }
 
     // ---- through the formatter, on the real captures ----

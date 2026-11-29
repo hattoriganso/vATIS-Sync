@@ -49,7 +49,7 @@ public sealed partial class FrequencyRoleSetting : ObservableObject
     public bool IsOverride => Mode == FrequencyMode.Override;
 
     /// <summary>Shown beside the box while the frequency is missing or not a valid one (such as 121.900).</summary>
-    public string FrequencyProblem => IsOverride ? FrequencyDetector.Problem(Frequency) ?? "" : "";
+    public string FrequencyProblem => IsOverride ? FrequencyCheckText.Problem(Frequency) ?? "" : "";
 
     public bool HasFrequencyProblem => FrequencyProblem.Length > 0;
 

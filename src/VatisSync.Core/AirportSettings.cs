@@ -24,11 +24,13 @@ public sealed record AirportSettings
     /// <summary>Nothing customized, so there is nothing worth storing.</summary>
     public bool IsDefault => UseDefaultRules && UseDefaultFrequencies;
 
-    /// <summary>The effective rules for this airport given the app-wide defaults.</summary>
-    public AirportRules Resolve(AppSettings defaults) => new(
+    /// <summary>
+    /// The effective rules for this airport given the app-wide defaults. Frequencies stay as typed: an unusable override
+    /// is left for <see cref="FrequencyDetector.Apply"/> to skip and for the Summary to explain.
+    /// </summary>
+    public AirportRules Resolve(AirportRules defaults) => new(
         UseDefaultRules ? defaults.DisabledRules : DisabledRules,
-        (UseDefaultFrequencies ? defaults.Frequencies : Frequencies)
-            .ToDictionary(kv => kv.Key, kv => FrequencyDetector.Usable(kv.Value)));
+        UseDefaultFrequencies ? defaults.Frequencies : Frequencies);
 
     internal AirportSettings Cleaned() => this with
     {

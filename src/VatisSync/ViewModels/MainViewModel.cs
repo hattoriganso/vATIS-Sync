@@ -569,7 +569,7 @@ public sealed partial class MainViewModel : ObservableObject
     private SyncOptions OptionsForEngine()
     {
         var options = _settings.ToSyncOptions();
-        var perAirport = _airportFiles.LoadAll().ToDictionary(kv => kv.Key, kv => kv.Value.Resolve(_settings));
+        var perAirport = _airportFiles.LoadAll().ToDictionary(kv => kv.Key, kv => kv.Value.Resolve(_settings.Defaults()));
         return options with { PerAirport = perAirport };
     }
 

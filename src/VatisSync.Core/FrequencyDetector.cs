@@ -65,7 +65,13 @@ public static class FrequencyDetector
 
     private const string DigitWord = "(?:ZERO|ONE|TWO|THREE|TREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|NINER)";
 
-    private static readonly Regex Numeric = new(@"(?<![\d.])1[0-3]\d\.\d{1,3}(?!\d)", Opts, Timeout);
+    // A frequency as written: three digits, a point, one to three decimals. Found in the text by Numeric, typed by the user
+    // for Override. ASCII digits only, so the number always parses.
+    private const string Shape = "1[0-3][0-9]\\.[0-9]{1,3}";
+
+    private static readonly Regex Numeric = new($@"(?<![\d.]){Shape}(?!\d)", Opts, Timeout);
+    private static readonly Regex Typed = new($"^{Shape}$", Opts, Timeout);
+    private static readonly Regex AnyDecimal = new("^[0-9]*\\.[0-9]{1,3}$", Opts, Timeout);
 
     private static readonly Regex Spelled = new(
         $@"\b{DigitWord}(?:\s+{DigitWord}){{2}}\s+(?:POINT|DECIMAL)(?:\s+{DigitWord}){{1,3}}\b", Opts, Timeout);
@@ -163,28 +169,19 @@ public static class FrequencyDetector
         return sb.Append(text, pos, text.Length - pos).ToString();
     }
 
-    /// <summary>True for "118.0" to "136.999" with up to three decimals, the shape the override setting accepts.</summary>
-    public static bool IsValidFrequency(string? value) =>
-        value is not null && Regex.IsMatch(value, @"^1[0-3]\d\.\d{1,3}$", RegexOptions.CultureInvariant) &&
-        InBand(double.Parse(value, CultureInfo.InvariantCulture));
-
-    /// <summary>Why <paramref name="value"/> cannot be used as an override frequency, for the user; null when it can.</summary>
-    public static string? Problem(string? value)
+    /// <summary>Whether a typed override frequency can be used ("118.0" to "136.999", up to three decimals), and if not, why.</summary>
+    public static FrequencyCheck Check(string? value)
     {
         var v = value?.Trim() ?? "";
-        if (v.Length == 0) return Messages.Get(Msg.FrequencyMissing);
-        if (IsValidFrequency(v)) return null;
-        return double.TryParse(v, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var mhz) &&
-               v.Contains('.') && (v.Length - v.IndexOf('.') - 1) is >= 1 and <= 3 && !InBand(mhz)
-            ? Messages.Get(Msg.FrequencyOutOfBand, new { value = v })
-            : Messages.Get(Msg.FrequencyNotAFrequency, new { value = v });
+        if (v.Length == 0) return FrequencyCheck.Missing;
+        if (Typed.IsMatch(v) && InBand(Mhz(v))) return FrequencyCheck.Ok;
+        return AnyDecimal.IsMatch(v) && !InBand(Mhz(v)) ? FrequencyCheck.OutOfBand : FrequencyCheck.NotAFrequency;
     }
 
     /// <summary>A setting with an invalid override frequency counts as Off: better to keep real text than write nonsense.</summary>
-    public static FrequencySetting Usable(FrequencySetting setting) =>
-        setting.Mode == FrequencyMode.Override && !IsValidFrequency(setting.Frequency?.Trim())
-            ? new FrequencySetting()
-            : setting.Mode == FrequencyMode.Override ? setting with { Frequency = setting.Frequency!.Trim() } : setting;
+    private static FrequencySetting Usable(FrequencySetting setting) => setting.Mode != FrequencyMode.Override ? setting
+        : Check(setting.Frequency) == FrequencyCheck.Ok ? setting with { Frequency = setting.Frequency!.Trim() }
+        : new FrequencySetting();
 
     // Detection
 
@@ -277,13 +274,13 @@ public static class FrequencyDetector
     {
         var list = new List<Freq>();
         foreach (Match m in Numeric.Matches(sentence))
-            if (InBand(double.Parse(m.Value, CultureInfo.InvariantCulture)))
+            if (InBand(Mhz(m.Value)))
                 list.Add(new Freq(m.Index, m.Index + m.Length, m.Value));
 
         foreach (Match m in Spelled.Matches(sentence))
         {
             var value = SpelledToNumber(m.Value);
-            if (value is not null && InBand(double.Parse(value, CultureInfo.InvariantCulture)))
+            if (value is not null && InBand(Mhz(value)))
                 list.Add(new Freq(m.Index, m.Index + m.Length, value));
         }
         return list.OrderBy(f => f.Start).ToList();
@@ -303,6 +300,8 @@ public static class FrequencyDetector
     }
 
     private static bool InBand(double mhz) => mhz >= MinMhz && mhz < MaxMhz;
+
+    private static double Mhz(string value) => double.Parse(value, CultureInfo.InvariantCulture);
 
     private static string? SpelledToNumber(string spelled)
     {

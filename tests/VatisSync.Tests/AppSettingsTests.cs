@@ -164,8 +164,7 @@ public class AppSettingsTests : TempDirTests
 
         Assert.Equal(FrequencyMode.Override, s.Normalized().Frequencies[FrequencyRole.Ground].Mode);
         var options = s.ToSyncOptions().Frequencies;
-        Assert.Equal(FrequencyMode.Off, options[FrequencyRole.Ground].Mode);
-        Assert.Equal("118.5", options[FrequencyRole.Tower].Frequency);
+        Assert.Equal("CTC GND ON 121.9. TWR ON 118.5.", FrequencyDetector.Apply("CTC GND ON 121.9. TWR ON 120.1.", options));
     }
 
     [Fact]
@@ -190,12 +189,12 @@ public class AppSettingsTests : TempDirTests
         {
             UseDefaultFrequencies = false,
             Frequencies = new() { [FrequencyRole.Tower] = new(FrequencyMode.Override, "118.5") },
-        }.Resolve(defaults);
+        }.Resolve(defaults.Defaults());
         Assert.Equal(["drone-laser-reports"], ksfo.DisabledRules);
         Assert.Equal([FrequencyRole.Tower], ksfo.Frequencies.Keys);
 
         // Own rules (all on), default frequencies.
-        var koak = new AirportSettings { UseDefaultRules = false, DisabledRules = [] }.Resolve(defaults);
+        var koak = new AirportSettings { UseDefaultRules = false, DisabledRules = [] }.Resolve(defaults.Defaults());
         Assert.Empty(koak.DisabledRules);
         Assert.Equal(FrequencyMode.Remove, koak.Frequencies[FrequencyRole.Ground].Mode);
     }

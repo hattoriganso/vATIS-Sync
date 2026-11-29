@@ -70,7 +70,7 @@ public sealed partial class AirportViewModel : ObservableObject
         Summary = new AirportSummary(
             () => StationKeys, EffectiveRules,
             previewBuilder ?? ((_, _, _, _) => Task.FromResult(new PreviewResult([], null, false, default))),
-            typedFrequencies: () => (UseDefaultFrequencies, UseDefaultFrequencies ? _defaultFrequencies() : Frequencies.ToDictionary()));
+            frequenciesFromDefaults: () => UseDefaultFrequencies);
     }
 
     /// <summary>The Summary tab: the D-ATIS text, how it differs from the real one, and where each station stands.</summary>
@@ -89,14 +89,7 @@ public sealed partial class AirportViewModel : ObservableObject
         : Stations.Select(s => s.Key).ToList();
 
     /// <summary>This airport's rules and frequency settings with the defaults filled in, as the sync would use them.</summary>
-    public AirportRules EffectiveRules()
-    {
-        var own = ToSettings();
-        return new AirportRules(
-            own.UseDefaultRules ? _defaultRules() : own.DisabledRules,
-            (own.UseDefaultFrequencies ? _defaultFrequencies() : own.Frequencies)
-                .ToDictionary(kv => kv.Key, kv => FrequencyDetector.Usable(kv.Value)));
-    }
+    public AirportRules EffectiveRules() => ToSettings().Resolve(new AirportRules(_defaultRules(), _defaultFrequencies()));
 
     public string Icao { get; }
     public RuleSetEditor Rules { get; }

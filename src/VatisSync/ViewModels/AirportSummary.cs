@@ -59,25 +59,24 @@ public sealed partial class AirportSummary : ObservableObject
         Func<AirportRules> rules,
         Func<IReadOnlyList<string>, AirportRules, bool, CancellationToken, Task<PreviewResult>> build,
         Func<DateTimeOffset>? now = null,
-        Func<(bool FromDefaults, IReadOnlyDictionary<FrequencyRole, FrequencySetting> Settings)>? typedFrequencies = null)
+        Func<bool>? frequenciesFromDefaults = null)
     {
         _stationKeys = stationKeys;
         _rules = rules;
         _build = build;
         _now = now ?? (() => DateTimeOffset.UtcNow);
-        _typedFrequencies = typedFrequencies ?? (() => (false, new Dictionary<FrequencyRole, FrequencySetting>()));
+        _frequenciesFromDefaults = frequenciesFromDefaults ?? (() => false);
     }
 
-    // The frequencies as typed, before unusable ones are dropped, and whether they are the defaults.
-    private readonly Func<(bool FromDefaults, IReadOnlyDictionary<FrequencyRole, FrequencySetting> Settings)> _typedFrequencies;
+    // Whether the airport's frequencies are the defaults, which the warning says so the user knows where to fix them.
+    private readonly Func<bool> _frequenciesFromDefaults;
 
     /// <summary>One line per "Replace with" frequency that cannot be used, so the airport's page says why nothing was replaced.</summary>
     private IEnumerable<string> FrequencyWarnings()
     {
-        var (fromDefaults, settings) = _typedFrequencies();
-        var key = fromDefaults ? Msg.SummaryFrequencyIgnoredDefaults : Msg.SummaryFrequencyIgnored;
-        foreach (var (role, setting) in settings.OrderBy(f => f.Key))
-            if (setting.Mode == FrequencyMode.Override && FrequencyDetector.Problem(setting.Frequency) is { } problem)
+        var key = _frequenciesFromDefaults() ? Msg.SummaryFrequencyIgnoredDefaults : Msg.SummaryFrequencyIgnored;
+        foreach (var (role, setting) in _rules().Frequencies.OrderBy(f => f.Key))
+            if (setting.Mode == FrequencyMode.Override && FrequencyCheckText.Problem(setting.Frequency) is { } problem)
                 yield return Messages.Get(key, new { position = FrequencySetEditor.NameOf(role), problem });
     }
 

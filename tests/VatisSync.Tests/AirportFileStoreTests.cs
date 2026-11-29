@@ -191,7 +191,7 @@ public class AirportFileStoreTests : TempDirTests
         });
         var defaults = new AppSettings { DisabledRules = ["drone-laser-reports"] };
 
-        var resolved = store.Load("KSFO")!.Resolve(defaults);
+        var resolved = store.Load("KSFO")!.Resolve(defaults.Defaults());
 
         Assert.Equal(["drone-laser-reports"], resolved.DisabledRules); // rules: the defaults
         Assert.Equal("118.5", resolved.Frequencies[FrequencyRole.Tower].Frequency); // frequencies: its own

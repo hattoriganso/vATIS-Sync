@@ -94,12 +94,15 @@ public sealed record AppSettings
             LaunchVatis = n.LaunchVatis,
             DisabledRules = n.DisabledRules,
             Approval = n.Approval,
-            Frequencies = n.Frequencies.ToDictionary(kv => kv.Key, kv => FrequencyDetector.Usable(kv.Value)),
+            Frequencies = n.Frequencies,
         };
     }
 
+    /// <summary>The rules and frequencies an airport that follows the defaults uses.</summary>
+    public AirportRules Defaults() => new(DisabledRules, Frequencies);
+
     /// <summary>Drops roles that are Off. An Override with no valid frequency yet is kept (the user may still be typing);
-    /// <see cref="ToSyncOptions"/> treats it as Off.</summary>
+    /// <see cref="FrequencyDetector.Apply"/> treats it as Off.</summary>
     internal static Dictionary<FrequencyRole, FrequencySetting> CleanFrequencies(
         Dictionary<FrequencyRole, FrequencySetting>? frequencies) =>
         (frequencies ?? [])
