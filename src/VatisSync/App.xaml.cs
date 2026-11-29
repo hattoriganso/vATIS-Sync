@@ -55,22 +55,22 @@ public partial class App : Application
             approver: reviews,
             activityLog: _activity,
             services: new AppServices(_activity));
-        _prompt = new ReviewPrompt(reviews, () => _vm.ReviewSound, () => _vm.ReviewCorner, () => _vm.ReviewScreen, () => _vm.ReviewReminderMinutes);
+        _prompt = new ReviewPrompt(reviews, () => _vm.Settings.ReviewSound, () => _vm.Settings.ReviewCorner, () => _vm.Settings.ReviewScreen, () => _vm.Settings.ReviewReminderMinutes);
         _vm.ReviewRequested = _prompt.Review;
-        _activity.TraceEnabled = _vm.DetailedLog;
+        _activity.TraceEnabled = _vm.Settings.DetailedLog;
 
         // The saved light / dark / follow-Windows choice, applied before the first window exists so nothing flashes the wrong colors.
-        ThemeService.Instance.Changed += mode => _vm.ShownTheme = mode;
-        ThemeService.Instance.Apply(_vm.Theme);
-        _vm.PropertyChanged += (_, e) =>
+        ThemeService.Instance.Changed += mode => _vm.Settings.ShownTheme = mode;
+        ThemeService.Instance.Apply(_vm.Settings.Theme);
+        _vm.Settings.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(MainViewModel.Theme)) ThemeService.Instance.Apply(_vm.Theme);
+            if (e.PropertyName == nameof(SettingsViewModel.Theme)) ThemeService.Instance.Apply(_vm.Settings.Theme);
         };
         _window = new MainWindow(_vm);
         CreateTray();
         _window.HiddenToTray += () =>
         {
-            if (_vm.TakeTrayHint())
+            if (_vm.Settings.TakeTrayHint())
                 _tray?.ShowNotification(Messages.Get(Msg.TrayStillRunningTitle), Messages.Get(Msg.TrayStillRunning));
         };
         _window.ExitRequested += async () => await ExitAppAsync();

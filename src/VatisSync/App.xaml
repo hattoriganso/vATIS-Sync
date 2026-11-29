@@ -539,7 +539,7 @@
                     <TextBlock Text="{Binding Example}" Style="{StaticResource Hint}" FontSize="12"/>
                 </StackPanel>
                 <ComboBox Grid.Column="1" VerticalAlignment="Top" AutomationProperties.Name="{Binding Name}"
-                          ItemsSource="{x:Static vm:MainViewModel.FrequencyModeChoices}"
+                          ItemsSource="{x:Static vm:SettingsViewModel.FrequencyModeChoices}"
                           DisplayMemberPath="Label" SelectedValuePath="Mode"
                           SelectedValue="{Binding Mode}"/>
                 <TextBox Grid.Column="2" VerticalAlignment="Top" Margin="8,0,0,0"

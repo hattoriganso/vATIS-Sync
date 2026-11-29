@@ -147,14 +147,14 @@
                 </StackPanel>
                 <!-- Quick switch for light / dark / follow Windows: the icon shows what is showing now -->
                 <Button Grid.Column="2" x:Name="ThemeButton" Click="OnOpenThemeMenu" MinWidth="40" Padding="10,6" Margin="0,0,8,0"
-                        VerticalAlignment="Center" ToolTip="{Binding ThemeSummary}" ToolTipService.ShowOnDisabled="True"
-                        AutomationProperties.Name="{Binding ThemeSummary}" IsEnabled="{Binding CanChangeTheme}">
+                        VerticalAlignment="Center" ToolTip="{Binding Settings.ThemeSummary}" ToolTipService.ShowOnDisabled="True"
+                        AutomationProperties.Name="{Binding Settings.ThemeSummary}" IsEnabled="{Binding Settings.CanChangeTheme}">
                     <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Setter Property="Text" Value="&#xE706;"/>
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding ShownTheme}" Value="Dark">
+                                    <DataTrigger Binding="{Binding Settings.ShownTheme}" Value="Dark">
                                         <Setter Property="Text" Value="&#xE708;"/>
                                     </DataTrigger>
                                 </Style.Triggers>

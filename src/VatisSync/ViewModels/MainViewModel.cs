@@ -10,46 +10,16 @@ using VatisSync.Services;
 
 namespace VatisSync.ViewModels;
 
-public sealed record ApprovalChoice(ApprovalMode Mode, string Label);
-public sealed record ThemeChoice(ThemePreference Value, string Label);
-public sealed record CornerChoice(ScreenCorner Value, string Label);
-
 public sealed partial class MainViewModel : ObservableObject
 {
     private const int MaxLogLines = 500;
 
-    private readonly SettingsStore _store;
     private readonly Func<SyncOptions, SyncEngine> _engineFactory;
     private readonly ProfileDiscovery _discovery;
     private readonly AirportFileStore _airportFiles;
     private readonly DatisPreviewBuilder _preview;
     private SyncEngine? _engine;
     private readonly ActivityLog? _activityLog;
-    private AppSettings _settings;
-    private bool _loading = true;
-
-    public static IReadOnlyList<ApprovalChoice> ApprovalChoices { get; } =
-    [
-        new(ApprovalMode.RunwayChanges, Messages.Get(Msg.ChoiceApprovalRunways)),
-        new(ApprovalMode.Never, Messages.Get(Msg.ChoiceApprovalNever)),
-    ];
-
-    public static IReadOnlyList<CornerChoice> CornerChoices { get; } =
-    [
-        new(ScreenCorner.BottomRight, Messages.Get(Msg.ChoiceCornerBottomRight)),
-        new(ScreenCorner.BottomLeft, Messages.Get(Msg.ChoiceCornerBottomLeft)),
-        new(ScreenCorner.TopRight, Messages.Get(Msg.ChoiceCornerTopRight)),
-        new(ScreenCorner.TopLeft, Messages.Get(Msg.ChoiceCornerTopLeft)),
-    ];
-
-    public static IReadOnlyList<ThemeChoice> ThemeChoices { get; } =
-    [
-        new(ThemePreference.System, Messages.Get(Msg.ChoiceThemeSystem)),
-        new(ThemePreference.Light, Messages.Get(Msg.ChoiceThemeLight)),
-        new(ThemePreference.Dark, Messages.Get(Msg.ChoiceThemeDark)),
-    ];
-
-    public static IReadOnlyList<FrequencyModeChoice> FrequencyModeChoices => FrequencySetEditor.ModeChoices;
 
     public MainViewModel(Func<SyncOptions, SyncEngine>? engineFactory = null,
         IUpdateApprover? approver = null,
@@ -69,7 +39,7 @@ public sealed partial class MainViewModel : ObservableObject
         };
         Toasts = new ListCollectionView(_notices.Items) { Filter = n => ((Notice)n).Kind == NoticeKind.Info };
         _preview = preview ?? services.Preview;
-        _store = store ?? new SettingsStore();
+        store ??= new SettingsStore();
         _airportFiles = airportFiles ?? new AirportFileStore();
         _airportFiles.Warning += m => OnUi(() => { AddLog(m, LogKind.Warning); Notify("airports-folder", NoticeKind.Warning, m); });
         _discovery = new ProfileDiscovery(stationsSource ?? services.GetProfileStationsAsync);
@@ -80,32 +50,14 @@ public sealed partial class MainViewModel : ObservableObject
             AddLog(Messages.Get(Msg.DiscoveryNoPreset, new { count = stations.Count, stations = string.Join(", ", stations) }), LogKind.Warning));
         _engineFactory = engineFactory ?? (o => services.CreateEngine(o, approver));
 
-        _store.Warning += m => OnUi(() => { AddLog(m, LogKind.Warning); Notify("settings-file", NoticeKind.Warning, m); });
+        store.Warning += m => OnUi(() => { AddLog(m, LogKind.Warning); Notify("settings-file", NoticeKind.Warning, m); });
         services.Replacements.Warning += m => OnUi(() => { AddLog(m, LogKind.Warning); Notify("rules-file", NoticeKind.Warning, m); });
-        _settings = _store.Load();
-
-        IntervalMinutes = _settings.IntervalMinutes;
-        MaxConnections = _settings.MaxConnections;
-        AutoConnectActivePosition = _settings.AutoConnectActivePosition;
-        ConnectProfileStations = _settings.ConnectProfileStations;
-        LaunchVatis = _settings.LaunchVatis;
-        Approval = _settings.Approval;
-        DetailedLog = _settings.DetailedLog;
-        ReviewSound = _settings.ReviewSound;
-        ReviewCorner = _settings.ReviewCorner;
-        ReviewScreen = _settings.ReviewScreen;
-        ReviewReminderMinutes = _settings.ReviewReminderMinutes;
-        Theme = _settings.Theme;
-        StartSyncOnLaunch = _settings.StartSyncOnLaunch;
-        StartMinimized = _settings.StartMinimized;
-        CloseToTray = _settings.CloseToTray;
-        // The registry is the truth for autostart: the user may have removed it in Task Manager.
-        StartWithWindows = StartupRegistration.IsEnabled();
-
-        foreach (var a in _settings.Airports) ConnectAirports.Add(a);
-
-        DefaultRules = new RuleSetEditor(_settings.DisabledRules, Save);
-        DefaultFrequencies = new FrequencySetEditor(_settings.Frequencies, Save);
+        Settings = new SettingsViewModel(store, (message, kind) => AddLog(message, kind), activityLog);
+        Settings.Changed += OnSettingsChanged;
+        Settings.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SettingsViewModel.ApplyNote)) ShowApplyNote(Settings.ApplyNote);
+        };
 
         _selectedPage = Overview; // the airport list starts empty: it is filled only from what vATIS reports
 
@@ -115,7 +67,6 @@ public sealed partial class MainViewModel : ObservableObject
             OnPropertyChanged(nameof(HasNoAirports));
         };
 
-        _loading = false;
         ApplyStatus(SyncStatus.Initial);
     }
 
@@ -171,7 +122,7 @@ public sealed partial class MainViewModel : ObservableObject
     public Notice? TopBanner => _notices.TopBanner;
 
     /// <summary>"+2 more" when other banners wait behind the one showing; empty otherwise.</summary>
-    public string MoreBanners => _notices.Banners.Count() is > 1 and var n ? $"+{n - 1} more" : "";
+    public string MoreBanners => _notices.Banners.Count() is > 1 and var n ? Messages.Get(Msg.NoticesMore, new { count = n - 1 }) : "";
 
     /// <summary>Confirmations: toasts floating over the content, so the layout never moves.</summary>
     public ICollectionView Toasts { get; }
@@ -330,7 +281,7 @@ public sealed partial class MainViewModel : ObservableObject
         AirportViewModel? page = null;
         page = new AirportViewModel(
             icao, _airportFiles.Load(icao),
-            () => DefaultRules.Disabled, () => DefaultFrequencies.ToDictionary(),
+            () => Settings.DefaultRules.Disabled, () => Settings.DefaultFrequencies.ToDictionary(),
             () => SaveAirport(page!),
             (keys, rules, force, ct) => _preview.BuildAsync(keys, rules, force, ct));
         return page;
@@ -339,9 +290,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Writes this airport's own settings to its file in the Airports folder.</summary>
     private void SaveAirport(AirportViewModel page)
     {
-        if (_loading) return;
-        if (_airportFiles.Save(page.Icao, page.ToSettings()))
-            SettingsNote = IsRunning ? Messages.Get(Msg.SettingsApplyNextStart) : "";
+        if (_airportFiles.Save(page.Icao, page.ToSettings())) NoteNextStart();
 
         // The summary shows the effect of these settings, so it follows them.
         page.Summary.MarkDirty();
@@ -356,10 +305,20 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
 
-    // Defaults (edited in the Settings window)
+    // Settings (the Settings window, and the theme switch next to it)
 
-    public RuleSetEditor DefaultRules { get; }
-    public FrequencySetEditor DefaultFrequencies { get; }
+    public SettingsViewModel Settings { get; }
+
+    /// <summary>A setting changed: airports that follow the defaults show their effect in the Summary, so it is out of date.</summary>
+    private void OnSettingsChanged()
+    {
+        foreach (var airport in Airports) airport.Summary.MarkDirty();
+        SelectedAirport?.Summary.ScheduleRefresh();
+        NoteNextStart();
+    }
+
+    /// <summary>While the sync runs, a change applies the next time Start is pressed; say so.</summary>
+    private void NoteNextStart() => Settings.ApplyNote = IsRunning ? Messages.Get(Msg.SettingsApplyNextStart) : "";
 
     // Status
 
@@ -369,10 +328,9 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _lastSync = Messages.Get(Msg.WindowNever);
     [ObservableProperty] private string _nextSync = "";
     [ObservableProperty] private string _startStopText = Messages.Get(Msg.WindowStart);
-    [ObservableProperty] private string _settingsNote = "";
 
     /// <summary>The "applies next time you press Start" note also shows as a banner, so the header never grows and moves the page.</summary>
-    partial void OnSettingsNoteChanged(string value)
+    private void ShowApplyNote(string value)
     {
         if (value.Length == 0) _notices.Resolve(SettingsNoteKey);
         else Notify(SettingsNoteKey, NoticeKind.Note, value);
@@ -381,156 +339,10 @@ public sealed partial class MainViewModel : ObservableObject
     public ObservableCollection<StationRow> Stations { get; } = [];
     public ObservableCollection<LogLine> LogLines { get; } = [];
 
-    // Settings
-
-    [ObservableProperty] private int _intervalMinutes;
-    [ObservableProperty] private int _maxConnections;
-    [ObservableProperty] private bool _autoConnectActivePosition;
-    [ObservableProperty] private bool _connectProfileStations;
-    [ObservableProperty] private bool _launchVatis;
-    [ObservableProperty] private ApprovalMode _approval = ApprovalMode.RunwayChanges;
-    [ObservableProperty] private bool _detailedLog = true;
-    [ObservableProperty] private bool _reviewSound;
-    [ObservableProperty] private ScreenCorner _reviewCorner = ScreenCorner.BottomRight;
-    [ObservableProperty] private string _reviewScreen = "";
-    [ObservableProperty] private int _reviewReminderMinutes = 3;
-
-    /// <summary>The screens to pick from, as connected right now (the settings window is made fresh each time it opens).</summary>
-    public IReadOnlyList<ScreenChoice> ScreenChoices => Screens.Choices(ReviewScreen);
-
-    /// <summary>What the user chose: light, dark, or follow Windows.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(ThemeSummary))]
-    private ThemePreference _theme = ThemePreference.System;
-
-    /// <summary>What is showing now (set by the app as Windows or the choice changes). High Contrast overrides the choice.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(ThemeSummary), nameof(CanChangeTheme))]
-    private ThemeMode _shownTheme = ThemeMode.Light;
-
-    /// <summary>The quick switch next to Settings does nothing under Windows High Contrast, so it is disabled there.</summary>
-    public bool CanChangeTheme => ShownTheme != ThemeMode.HighContrast;
-
-    /// <summary>For the quick switch's tooltip and screen reader name.</summary>
-    public string ThemeSummary => ShownTheme == ThemeMode.HighContrast
-        ? Messages.Get(Msg.ThemeSummaryHighContrast)
-        : Messages.Get(Theme != ThemePreference.System ? Msg.ThemeSummary
-            : ShownTheme == ThemeMode.Dark ? Msg.ThemeSummaryNowDark : Msg.ThemeSummaryNowLight,
-            new { choice = ThemeChoices.First(c => c.Value == Theme).Label });
-    [ObservableProperty] private bool _startSyncOnLaunch;
-    [ObservableProperty] private bool _startWithWindows;
-    [ObservableProperty] private bool _startMinimized;
-    [ObservableProperty] private bool _closeToTray;
-    [ObservableProperty] private string _newConnectAirport = "";
-    [ObservableProperty] private string? _selectedConnectAirport;
-
-    /// <summary>"Connect only these airports": the global list, separate from the airport list on the left.</summary>
-    public ObservableCollection<string> ConnectAirports { get; } = [];
-
-    partial void OnIntervalMinutesChanged(int value) => Save();
-    partial void OnMaxConnectionsChanged(int value) => Save();
-    partial void OnAutoConnectActivePositionChanged(bool value) => Save();
-    partial void OnConnectProfileStationsChanged(bool value) => Save();
-    partial void OnLaunchVatisChanged(bool value) => Save();
-    partial void OnApprovalChanged(ApprovalMode value) => Save();
-
-    partial void OnThemeChanged(ThemePreference value) => Save();
-
-    partial void OnDetailedLogChanged(bool value)
-    {
-        if (_activityLog is not null) _activityLog.TraceEnabled = value;
-        Save();
-    }
-    partial void OnStartSyncOnLaunchChanged(bool value) => Save();
-    partial void OnStartMinimizedChanged(bool value) => Save();
-    partial void OnReviewSoundChanged(bool value) => Save();
-    partial void OnReviewCornerChanged(ScreenCorner value) => Save();
-    partial void OnReviewScreenChanged(string value) => Save();
-    partial void OnReviewReminderMinutesChanged(int value) => Save();
-    partial void OnCloseToTrayChanged(bool value) => Save();
-
-    partial void OnStartWithWindowsChanged(bool value)
-    {
-        if (_loading) return;
-        if (!StartupRegistration.Set(value))
-        {
-            AddLog(Messages.Get(Msg.StartupFailed), LogKind.Error);
-            _loading = true;
-            StartWithWindows = StartupRegistration.IsEnabled();
-            _loading = false;
-        }
-        Save();
-    }
-
-    /// <summary>True the first time only: the caller should tell the user the app is still in the tray.</summary>
-    public bool TakeTrayHint()
-    {
-        if (_settings.TrayHintShown) return false;
-        _settings = _settings with { TrayHintShown = true };
-        _store.Save(_settings);
-        return true;
-    }
-
-    private AppSettings Current => new()
-    {
-        TrayHintShown = _settings.TrayHintShown,
-        IntervalMinutes = IntervalMinutes,
-        MaxConnections = MaxConnections,
-        Airports = [.. ConnectAirports],
-        AutoConnectActivePosition = AutoConnectActivePosition,
-        ConnectProfileStations = ConnectProfileStations,
-        LaunchVatis = LaunchVatis,
-        Approval = Approval,
-        DetailedLog = DetailedLog,
-        ReviewSound = ReviewSound,
-        ReviewCorner = ReviewCorner,
-        ReviewScreen = ReviewScreen,
-        ReviewReminderMinutes = ReviewReminderMinutes,
-        Theme = Theme,
-        DisabledRules = DefaultRules.Disabled,
-        Frequencies = DefaultFrequencies.ToDictionary(),
-        StartSyncOnLaunch = StartSyncOnLaunch,
-        StartWithWindows = StartWithWindows,
-        StartMinimized = StartMinimized,
-        CloseToTray = CloseToTray,
-    };
-
-    private void Save()
-    {
-        if (_loading) return;
-        _settings = Current.Normalized();
-        _store.Save(_settings);
-
-        // Airports that follow the defaults show their effect in the summary, so every summary is out of date now.
-        foreach (var airport in Airports) airport.Summary.MarkDirty();
-        SelectedAirport?.Summary.ScheduleRefresh();
-        SettingsNote = IsRunning ? Messages.Get(Msg.SettingsApplyNextStart) : "";
-    }
-
-    // Connect list
-
-    [RelayCommand]
-    private void AddConnectAirport()
-    {
-        if (Icao.Normalize(NewConnectAirport) is not { } icao)
-        {
-            AddLog(Messages.Get(Msg.ConnectInvalidAirport, new { text = NewConnectAirport.Trim() }), LogKind.Warning);
-            return;
-        }
-        if (!ConnectAirports.Contains(icao)) { ConnectAirports.Add(icao); Save(); }
-        NewConnectAirport = "";
-    }
-
-    [RelayCommand]
-    private void RemoveConnectAirport()
-    {
-        if (SelectedConnectAirport is null) return;
-        ConnectAirports.Remove(SelectedConnectAirport);
-        Save();
-    }
-
     // Start / stop
 
-    public bool ShouldAutoStart => StartSyncOnLaunch;
-    public bool ShouldStartHidden => StartMinimized;
+    public bool ShouldAutoStart => Settings.StartSyncOnLaunch;
+    public bool ShouldStartHidden => Settings.StartMinimized;
 
     [RelayCommand]
     private async Task StartStop()
@@ -546,7 +358,7 @@ public sealed partial class MainViewModel : ObservableObject
         engine.LogEntry += (m, kind) => OnUi(() => AddLog(m, kind));
         _engine = engine;
         engine.Start();
-        SettingsNote = "";
+        Settings.ApplyNote = "";
     }
 
     /// <summary>Set by the app: opens the review window for an airport whose runway change is waiting.</summary>
@@ -569,8 +381,9 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The general settings plus every airport's own settings from the Airports folder (listed or not).</summary>
     private SyncOptions OptionsForEngine()
     {
-        var options = _settings.ToSyncOptions();
-        var perAirport = _airportFiles.LoadAll().ToDictionary(kv => kv.Key, kv => kv.Value.Resolve(_settings.Defaults()));
+        var saved = Settings.Saved;
+        var perAirport = _airportFiles.LoadAll().ToDictionary(kv => kv.Key, kv => kv.Value.Resolve(saved.Defaults()));
+        var options = saved.ToSyncOptions();
         return options with { PerAirport = perAirport };
     }
 
@@ -628,30 +441,6 @@ public sealed partial class MainViewModel : ObservableObject
         SyncPhase.Idle => (Messages.Get(Msg.StatusIdleHeadline), s.Message ?? Messages.Get(Msg.StatusIdleDetail)),
         _ => ("", ""),
     };
-
-    [RelayCommand]
-    private void OpenRulesFile()
-    {
-        var path = LocalReplacementStore.DefaultUserFilePath;
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            if (!File.Exists(path)) File.WriteAllText(path, Messages.Get(Msg.RulesStarterFile));
-            try
-            {
-                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
-            }
-            catch (System.ComponentModel.Win32Exception)
-            {
-                // Windows often has no program for .toml files; Notepad is always there.
-                Process.Start(new ProcessStartInfo("notepad.exe", $"\"{path}\"") { UseShellExecute = true });
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
-        {
-            AddLog(Messages.Get(Msg.RulesOpenFailed, new { path, reason = ex.Message }), LogKind.Error);
-        }
-    }
 
     [RelayCommand]
     private void ClearLog() => LogLines.Clear();

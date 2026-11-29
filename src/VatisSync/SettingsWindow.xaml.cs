@@ -4,10 +4,10 @@ using VatisSync.ViewModels;
 
 namespace VatisSync;
 
-/// <summary>General options and the defaults every airport follows. Shares the main window's view model, so changes save as you make them.</summary>
+/// <summary>General options and the defaults every airport follows. Changes save as you make them.</summary>
 public partial class SettingsWindow : Window
 {
-    public SettingsWindow(MainViewModel vm)
+    public SettingsWindow(SettingsViewModel vm)
     {
         InitializeComponent();
         ThemeService.Instance.Attach(this);

@@ -49,17 +49,17 @@ public partial class MainWindow : Window
     private void OnOpenThemeMenu(object sender, RoutedEventArgs e)
     {
         var menu = new ContextMenu { PlacementTarget = ThemeButton, Placement = PlacementMode.Bottom };
-        foreach (var choice in MainViewModel.ThemeChoices)
+        foreach (var choice in SettingsViewModel.ThemeChoices)
         {
-            var item = new MenuItem { Header = choice.Label, IsChecked = _vm.Theme == choice.Value };
-            item.Click += (_, _) => _vm.Theme = choice.Value;
+            var item = new MenuItem { Header = choice.Label, IsChecked = _vm.Settings.Theme == choice.Value };
+            item.Click += (_, _) => _vm.Settings.Theme = choice.Value;
             menu.Items.Add(item);
         }
         menu.IsOpen = true;
     }
 
     private void OnOpenSettings(object sender, RoutedEventArgs e) =>
-        new SettingsWindow(_vm) { Owner = this }.ShowDialog();
+        new SettingsWindow(_vm.Settings) { Owner = this }.ShowDialog();
 
     protected override void OnClosing(CancelEventArgs e)
     {
@@ -67,7 +67,7 @@ public partial class MainWindow : Window
         {
             // The window stays open either way: it hides to the tray, or the app stops cleanly and then closes it.
             e.Cancel = true;
-            if (_vm.CloseToTray)
+            if (_vm.Settings.CloseToTray)
             {
                 Hide();
                 HiddenToTray?.Invoke();

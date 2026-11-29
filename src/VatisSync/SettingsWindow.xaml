@@ -15,7 +15,7 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
-                <TextBlock Text="{Binding SettingsNote}" Foreground="{DynamicResource WarningText}" TextWrapping="Wrap" Margin="0,0,0,2"/>
+                <TextBlock Text="{Binding ApplyNote}" Foreground="{DynamicResource WarningText}" TextWrapping="Wrap" Margin="0,0,0,2"/>
                 <TextBlock Text="{t:Text settings.changes-are-saved-automatically}" Style="{StaticResource Hint}"/>
             </StackPanel>
             <Button Grid.Column="1" Content="{t:Text settings.close}" IsDefault="True" IsCancel="True" Click="OnClose"/>
@@ -48,7 +48,7 @@
                         <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BorderSubtle}" Margin="0,18,0,0"/>
                         <StackPanel Margin="0,16,0,0">
                             <TextBlock Text="{t:Text settings.changes-to-a-connected-atis}" Style="{StaticResource CardTitle}"/>
-                            <ComboBox ItemsSource="{x:Static vm:MainViewModel.ApprovalChoices}" DisplayMemberPath="Label"
+                            <ComboBox ItemsSource="{x:Static vm:SettingsViewModel.ApprovalChoices}" DisplayMemberPath="Label"
                                       SelectedValuePath="Mode" SelectedValue="{Binding Approval}" HorizontalAlignment="Left"
                                       MinWidth="280" AutomationProperties.Name="{t:Text settings.when-to-ask-before-changing-the-name}"/>
                             <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
@@ -63,7 +63,7 @@
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                                 <TextBlock Text="{t:Text settings.in-the}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <ComboBox ItemsSource="{x:Static vm:MainViewModel.CornerChoices}" DisplayMemberPath="Label"
+                                <ComboBox ItemsSource="{x:Static vm:SettingsViewModel.CornerChoices}" DisplayMemberPath="Label"
                                           SelectedValuePath="Value" SelectedValue="{Binding ReviewCorner}" MinWidth="130"
                                           AutomationProperties.Name="{t:Text settings.corner-of-the-screen-for-the-name}"/>
                                 <TextBlock Text="{t:Text settings.corner}" VerticalAlignment="Center" Margin="8,0,0,0"/>
@@ -89,7 +89,7 @@
                         <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BorderSubtle}" Margin="0,18,0,0"/>
                         <StackPanel Margin="0,16,0,0">
                             <TextBlock Text="{t:Text settings.appearance}" Style="{StaticResource CardTitle}"/>
-                            <ComboBox ItemsSource="{x:Static vm:MainViewModel.ThemeChoices}" DisplayMemberPath="Label"
+                            <ComboBox ItemsSource="{x:Static vm:SettingsViewModel.ThemeChoices}" DisplayMemberPath="Label"
                                       SelectedValuePath="Value" SelectedValue="{Binding Theme}" HorizontalAlignment="Left"
                                       MinWidth="280" AutomationProperties.Name="{t:Text settings.light-dark-or-match-windows-name}"/>
                             <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"

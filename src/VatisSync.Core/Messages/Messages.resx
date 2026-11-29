@@ -1125,4 +1125,10 @@
 </value>
     <comment>What a new rules file (replacements.toml) holds when Open my rules file creates it. TOML: lines starting with # are comments.</comment>
   </data>
+
+  <!-- The bar along the bottom -->
+  <data name="notices.more" xml:space="preserve">
+    <value>+{count} more</value>
+    <comment>Next to a warning in the bottom bar, when more warnings wait behind it.   {count}</comment>
+  </data>
 </root>
