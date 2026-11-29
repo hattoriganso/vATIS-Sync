@@ -66,6 +66,18 @@ public sealed record StationStatus(
 
     /// <summary>A runway change is waiting for the controller's review. Nothing has been written for this airport.</summary>
     public bool AwaitingReview { get; init; }
+
+    /// <summary>The real-world text has been written into vATIS.</summary>
+    public bool Written => LastConfiguredAt is not null && DatisAvailable;
+
+    /// <summary>Where the station stands: the one place its flags are turned into a state.</summary>
+    public StationState State =>
+        AwaitingReview ? StationState.Review
+        : Desynced ? StationState.Desynced
+        : Connected && !DatisAvailable ? StationState.NoDatis
+        : Connected ? StationState.Connected
+        : Written ? StationState.Synced
+        : StationState.Ready;
 }
 
 public sealed record SyncStatus(

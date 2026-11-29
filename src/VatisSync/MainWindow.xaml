@@ -272,41 +272,32 @@
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsStale}" Value="True">
                                                             <Setter Property="Foreground" Value="{DynamicResource WarningText}"/>
-                                                            <Setter Property="ToolTip" Value="No longer in your vATIS profile. Its settings are kept."/>
+                                                            <Setter Property="ToolTip" Value="{Binding StaleTip}"/>
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
                                             </TextBlock.Style>
                                         </TextBlock>
-                                        <TextBlock Text="{Binding StatusText}" FontSize="12">
+                                        <!-- Colour by state; the words and tooltips come from StationStateText. Stale is last so it wins. -->
+                                        <TextBlock Text="{Binding StatusText}" ToolTip="{Binding StatusTip}" FontSize="12">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
                                                     <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
                                                     <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding Status}" Value="Connected">
+                                                        <DataTrigger Binding="{Binding State}" Value="Connected">
                                                             <Setter Property="Foreground" Value="{DynamicResource SuccessText}"/>
                                                             <Setter Property="FontWeight" Value="SemiBold"/>
                                                         </DataTrigger>
-                                                        <DataTrigger Binding="{Binding Status}" Value="Synced">
+                                                        <DataTrigger Binding="{Binding State}" Value="Synced">
                                                             <Setter Property="Foreground" Value="{DynamicResource AccentText}"/>
                                                         </DataTrigger>
-                                                        <DataTrigger Binding="{Binding Status}" Value="Stale">
-                                                            <Setter Property="Foreground" Value="{DynamicResource WarningText}"/>
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding Status}" Value="Review">
+                                                        <DataTrigger Binding="{Binding NeedsAttention}" Value="True">
                                                             <Setter Property="Foreground" Value="{DynamicResource WarningText}"/>
                                                             <Setter Property="FontWeight" Value="SemiBold"/>
-                                                            <Setter Property="ToolTip" Value="A runway change is waiting for your review. Nothing has been written for this airport."/>
                                                         </DataTrigger>
-                                                        <DataTrigger Binding="{Binding Status}" Value="Desynced">
+                                                        <DataTrigger Binding="{Binding IsStale}" Value="True">
                                                             <Setter Property="Foreground" Value="{DynamicResource WarningText}"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                            <Setter Property="ToolTip" Value="You disregarded a change, so vATIS differs from the real-world ATIS."/>
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding Status}" Value="NoDatis">
-                                                            <Setter Property="Foreground" Value="{DynamicResource WarningText}"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                            <Setter Property="ToolTip" Value="Connected, but there is no current real-world D-ATIS for it."/>
+                                                            <Setter Property="FontWeight" Value="Normal"/>
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
@@ -464,7 +455,7 @@
                                                 </TextBlock.Style>
                                             </TextBlock>
                                         </StackPanel>
-                                        <TextBlock Grid.Column="2" Text="{Binding Datis}">
+                                        <TextBlock Grid.Column="2" Text="{Binding Datis}" ToolTip="{Binding DatisTip}">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
                                                     <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
@@ -472,13 +463,11 @@
                                                         <DataTrigger Binding="{Binding NeedsAttention}" Value="True">
                                                             <Setter Property="Foreground" Value="{DynamicResource WarningText}"/>
                                                         </DataTrigger>
-                                                        <DataTrigger Binding="{Binding NeedsReview}" Value="True">
+                                                        <DataTrigger Binding="{Binding State}" Value="Review">
                                                             <Setter Property="FontWeight" Value="SemiBold"/>
-                                                            <Setter Property="ToolTip" Value="A runway change is waiting for your review. Nothing has been written for this airport."/>
                                                         </DataTrigger>
-                                                        <DataTrigger Binding="{Binding Desynced}" Value="True">
+                                                        <DataTrigger Binding="{Binding State}" Value="Desynced">
                                                             <Setter Property="FontWeight" Value="SemiBold"/>
-                                                            <Setter Property="ToolTip" Value="You disregarded a change, so vATIS differs from the real-world ATIS. Resync is on the airport's page."/>
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>

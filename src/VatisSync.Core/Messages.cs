@@ -65,6 +65,20 @@ public static class Msg
     public static readonly MessageKey AirportDesynced = new("airport.desynced");
     public static readonly MessageKey AirportNoDatis = new("airport.no-datis");
     public static readonly MessageKey AirportReview = new("airport.review");
+    public static readonly MessageKey AirportStaleTip = new("airport.stale-tip");
+    public static readonly MessageKey AirportReviewTip = new("airport.review-tip");
+    public static readonly MessageKey AirportDesyncedTip = new("airport.desynced-tip");
+    public static readonly MessageKey AirportNoDatisTip = new("airport.no-datis-tip");
+
+    // The stations table on the Overview
+    public static readonly MessageKey StationConnected = new("station.connected");
+    public static readonly MessageKey StationNotConnected = new("station.not-connected");
+    public static readonly MessageKey StationLive = new("station.live");
+    public static readonly MessageKey StationNoDatis = new("station.no-datis");
+    public static readonly MessageKey StationDesynced = new("station.desynced");
+    public static readonly MessageKey StationReview = new("station.review");
+    public static readonly MessageKey StationReviewTip = new("station.review-tip");
+    public static readonly MessageKey StationDesyncedTip = new("station.desynced-tip");
 
     // Status line
     public static readonly MessageKey StatusStoppedHeadline = new("status.stopped.headline");

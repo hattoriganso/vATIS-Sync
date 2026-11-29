@@ -186,11 +186,6 @@ public sealed partial class AirportSummary : ObservableObject
     private string StatusFor(StationKey key)
     {
         var row = _engineRows.FirstOrDefault(r => r.Key == key);
-        return row switch
-        {
-            { Connected: true } => Messages.Get(Msg.SummaryStatusConnected),
-            { Synced: true } => Messages.Get(Msg.SummaryStatusSynced, new { time = row.LastUpdated }),
-            _ => Messages.Get(Msg.SummaryStatusReady),
-        };
+        return StationStateText.Summary(row?.Station, row?.LastUpdated ?? "");
     }
 }

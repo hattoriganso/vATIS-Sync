@@ -4,39 +4,19 @@ using VatisSync.Core;
 
 namespace VatisSync.ViewModels;
 
-/// <param name="Connected">The station is connected to the network (the ATIS is live).</param>
-/// <param name="Synced">The real-world D-ATIS text has been written into the station.</param>
-/// <param name="Desynced">A change the controller disregarded is still waiting, so vATIS differs from the real world.</param>
-public sealed record StationRow(
-    StationKey Key, string Connection, string Datis, string LastUpdated, bool Connected = false, bool Synced = false,
-    bool Desynced = false, bool NoDatis = false, bool NeedsReview = false)
+/// <summary>One row of the stations table: a station as the engine last reported it.</summary>
+/// <param name="LastUpdated">When the text was last written, as shown ("12:04:31"), or empty.</param>
+public sealed record StationRow(StationStatus Station, string LastUpdated)
 {
+    public StationKey Key => Station.Key;
+    public bool Connected => Station.Connected;
+    public StationState State => Station.State;
+    public string Connection => StationStateText.Connection(Connected);
+    public string Datis => StationStateText.Row(State);
+    public string? DatisTip => StationStateText.RowTip(State);
+
     /// <summary>The D-ATIS column says something the controller should notice.</summary>
-    public bool NeedsAttention => Desynced || NoDatis || NeedsReview;
-}
-
-public enum AirportStatus
-{
-    /// <summary>In the profile, nothing written yet.</summary>
-    Ready,
-
-    /// <summary>The D-ATIS text has been written, but the ATIS is not connected.</summary>
-    Synced,
-
-    /// <summary>At least one station is connected: the ATIS is live.</summary>
-    Connected,
-
-    /// <summary>No longer in the vATIS profile.</summary>
-    Stale,
-
-    /// <summary>The controller disregarded a change, so vATIS differs from the real-world ATIS.</summary>
-    Desynced,
-
-    /// <summary>A station is connected, but there is no current real-world D-ATIS to put in it.</summary>
-    NoDatis,
-
-    /// <summary>A runway change is waiting for the controller; nothing has been written for this airport.</summary>
-    Review,
+    public bool NeedsAttention => State.NeedsAttention();
 }
 
 /// <summary>The marker for the pinned first entry of the airport list: overall status and the log.</summary>
@@ -98,51 +78,31 @@ public sealed partial class AirportViewModel : ObservableObject
     public ObservableCollection<StationRow> Stations { get; } = [];
     public bool HasNoStations => Stations.Count == 0;
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(Status), nameof(StatusText))]
-    private bool _isConnected;
+    /// <summary>The airport's state: that of its worst station.</summary>
+    public StationState State => StationStates.Worst(Stations.Select(s => s.State));
 
-    /// <summary>The real-world text has been written into at least one of its stations.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(Status), nameof(StatusText))]
-    private bool _isSynced;
+    /// <summary>At least one station is live: its dot in the list is filled.</summary>
+    public bool IsConnected => Stations.Any(s => s.Connected);
+
+    /// <summary>A runway change is waiting for the controller to review it (the banner on the airport's page).</summary>
+    public bool IsAwaitingReview => Stations.Any(s => s.Station.AwaitingReview);
+
+    /// <summary>A change the controller disregarded is waiting (the banner with Resync on the airport's page).</summary>
+    public bool IsDesynced => Stations.Any(s => s.Station.Desynced);
 
     /// <summary>vATIS was read and this airport is not in the profile any more. It stays listed so its settings are not lost.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(Status), nameof(StatusText), nameof(NeedsAttention))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(StatusText), nameof(StatusTip), nameof(NeedsAttention))]
     private bool _isStale;
 
-    /// <summary>A change the controller disregarded is waiting for at least one station.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(Status), nameof(StatusText), nameof(NeedsAttention))]
-    private bool _isDesynced;
-
-    /// <summary>A connected station has no current real-world D-ATIS.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(Status), nameof(StatusText), nameof(NeedsAttention))]
-    private bool _hasNoDatis;
-
-    /// <summary>A runway change is waiting for the controller to review it.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(Status), nameof(StatusText), nameof(NeedsAttention))]
-    private bool _isAwaitingReview;
-
     /// <summary>Its dot in the list is amber, not green: live, but not what the real world says.</summary>
-    public bool NeedsAttention => !IsStale && (IsAwaitingReview || IsDesynced || HasNoDatis);
+    public bool NeedsAttention => !IsStale && State.NeedsAttention();
 
-    /// <summary>Stale outranks everything (nothing is synced for it); then desynced and no D-ATIS (they must not hide behind Connected); then live, then written, then waiting.</summary>
-    public AirportStatus Status => IsStale ? AirportStatus.Stale
-        : IsAwaitingReview ? AirportStatus.Review
-        : IsDesynced ? AirportStatus.Desynced
-        : HasNoDatis ? AirportStatus.NoDatis
-        : IsConnected ? AirportStatus.Connected
-        : IsSynced ? AirportStatus.Synced
-        : AirportStatus.Ready;
+    /// <summary>The word under the airport in the list. Stale outranks every state: nothing is synced for it.</summary>
+    public string StatusText => StationStateText.Airport(State, IsStale);
 
-    public string StatusText => Messages.Get(Status switch
-    {
-        AirportStatus.Stale => Msg.AirportStale,
-        AirportStatus.Review => Msg.AirportReview,
-        AirportStatus.Desynced => Msg.AirportDesynced,
-        AirportStatus.NoDatis => Msg.AirportNoDatis,
-        AirportStatus.Connected => Msg.AirportConnected,
-        AirportStatus.Synced => Msg.AirportSynced,
-        _ => Msg.AirportReady,
-    });
+    public string? StatusTip => StationStateText.AirportTip(State, IsStale);
+
+    public static string StaleTip => StationStateText.StaleTip;
 
     /// <summary>What a screen reader says for the airport's row in the list, such as "KABQ, Ready".</summary>
     public override string ToString() => $"{Icao}, {StatusText}";
@@ -183,11 +143,8 @@ public sealed partial class AirportViewModel : ObservableObject
         Stations.Clear();
         foreach (var r in list) Stations.Add(r);
         Summary.SetEngineRows(list);
-        IsConnected = Stations.Any(s => s.Connected);
-        IsSynced = Stations.Any(s => s.Synced);
-        IsDesynced = Stations.Any(s => s.Desynced);
-        HasNoDatis = Stations.Any(s => s.NoDatis);
-        IsAwaitingReview = Stations.Any(s => s.NeedsReview);
-        OnPropertyChanged(nameof(HasNoStations));
+        foreach (var name in (string[])[nameof(State), nameof(IsConnected), nameof(IsAwaitingReview), nameof(IsDesynced),
+                     nameof(NeedsAttention), nameof(StatusText), nameof(StatusTip), nameof(HasNoStations)])
+            OnPropertyChanged(name);
     }
 }

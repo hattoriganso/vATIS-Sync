@@ -593,15 +593,7 @@ public sealed partial class MainViewModel : ObservableObject
         NextSync = s.NextSync is { } n && s.Phase == SyncPhase.Idle ? n.ToLocalTime().ToString("HH:mm:ss") : "";
 
         var rows = s.Stations.Select(st => new StationRow(
-            st.Key,
-            st.Connected ? "Connected" : "Not connected",
-            st.AwaitingReview ? "Needs review" : st.Desynced ? "Desynced" : !st.Connected ? "" : st.DatisAvailable ? "D-ATIS loaded" : "No current D-ATIS",
-            st.LastConfiguredAt is { } t ? t.ToLocalTime().ToString("HH:mm:ss") : "",
-            Connected: st.Connected,
-            Synced: st.LastConfiguredAt is not null && st.DatisAvailable,
-            Desynced: st.Desynced,
-            NoDatis: st.Connected && !st.DatisAvailable,
-            NeedsReview: st.AwaitingReview)).ToList();
+            st, st.LastConfiguredAt is { } t ? t.ToLocalTime().ToString("HH:mm:ss") : "")).ToList();
 
         // A sync problem stays up until the sync is working again (or stopped), not just until the next retry starts.
         if (s.IsError && s.Message is { } problem) Notify(VatisUnreachable, NoticeKind.Error, problem);

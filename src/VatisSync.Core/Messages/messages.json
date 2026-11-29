@@ -76,6 +76,24 @@
   // A runway change is waiting for your review: nothing has been written for this airport (shown over every other word).
   "airport.review": "Needs review",
 
+  // Tooltips on those words, and on the name of an airport that left the profile
+  "airport.stale-tip": "No longer in your vATIS profile. Its settings are kept.",
+  "airport.review-tip": "A runway change is waiting for your review. Nothing has been written for this airport.",
+  "airport.desynced-tip": "You disregarded a change, so vATIS differs from the real-world ATIS.",
+  "airport.no-datis-tip": "Connected, but there is no current real-world D-ATIS for it.",
+
+  // The stations table on the Overview: the Connection column, then the D-ATIS column (empty when there is nothing to say)
+  "station.connected": "Connected",
+  "station.not-connected": "Not connected",
+  "station.live": "D-ATIS loaded",
+  "station.no-datis": "No current D-ATIS",
+  "station.desynced": "Desynced",
+  "station.review": "Needs review",
+
+  // Tooltips on the D-ATIS column
+  "station.review-tip": "A runway change is waiting for your review. Nothing has been written for this airport.",
+  "station.desynced-tip": "You disregarded a change, so vATIS differs from the real-world ATIS. Resync is on the airport's page.",
+
   // The Summary tab of an airport: the D-ATIS text and where it comes from
 
   // While the real-world D-ATIS is being downloaded.
