@@ -22,7 +22,8 @@
 
     <!-- Controls (buttons, inputs, tabs, dropdowns) -->
     <SolidColorBrush x:Key="ControlBackground" Color="#FFE1E1E1"/>
-    <SolidColorBrush x:Key="ControlBorder" Color="#FFADADAD"/>
+    <!-- Outline of text boxes, lists and tabs: at least 3:1 against every surface and control fill -->
+    <SolidColorBrush x:Key="ControlBorder" Color="#FF808080"/>
     <SolidColorBrush x:Key="ControlBorderStrong" Color="#FF767676"/>
     <SolidColorBrush x:Key="BorderSubtle" Color="#FFDCDCDC"/>
     <SolidColorBrush x:Key="TabBackground" Color="#FFF0F0F0"/>

@@ -108,6 +108,7 @@ public class ThemeTests : TempDirTests
             .. Text("ErrorText", [.. Everywhere, "ErrorWash"]),
             .. Mark("Accent", Surfaces),
             .. Mark("ControlBorderStrong", "WindowBackground", "Surface", "ControlBackground"),
+            .. Mark("ControlBorder", [.. Surfaces, "ControlBackground", "TabBackground"]),
             .. Mark("SuccessMark", Surfaces),
             .. Mark("WarningMark", [.. Surfaces, "WarningWash"]),
             .. Mark("ErrorMark", [.. Surfaces, "ErrorWash"]),
