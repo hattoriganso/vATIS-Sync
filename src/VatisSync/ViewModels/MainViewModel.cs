@@ -636,9 +636,16 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            if (!File.Exists(path))
-                File.WriteAllText(path, "{\n  // Your own cleanup rules. How to write them: https://github.com/hattoriganso/vATIS-Sync/blob/main/docs/rules.md\n  \"replacements\": {}\n}\n");
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            if (!File.Exists(path)) File.WriteAllText(path, Messages.Get(Msg.RulesStarterFile));
+            try
+            {
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            }
+            catch (System.ComponentModel.Win32Exception)
+            {
+                // Windows often has no program for .toml files; Notepad is always there.
+                Process.Start(new ProcessStartInfo("notepad.exe", $"\"{path}\"") { UseShellExecute = true });
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {

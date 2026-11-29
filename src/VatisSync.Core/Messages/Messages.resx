@@ -1111,4 +1111,18 @@
   <data name="rule.tfr-notam-pointers.description" xml:space="preserve">
     <value>Removes "TFR IN EFFECT" sentences and the "CHECK NOTAMS" pointer (NOTAMs are not available on VATSIM).</value>
   </data>
+
+  <!-- Your own rules file -->
+  <data name="rules.starter-file" xml:space="preserve">
+    <value># Your own cleanup rules: one table per airport, one rule per line, run in the order written.
+# The pattern on the left is a regular expression; in single quotes a backslash needs no escaping.
+# An empty replacement removes what the pattern matches.
+# How to write them: https://github.com/hattoriganso/vATIS-Sync/blob/main/docs/rules.md
+#
+# [KSFO]
+# 'CLSD' = 'CLOSED'
+# 'CTC GC FOR PUSH' = ''
+</value>
+    <comment>What a new rules file (replacements.toml) holds when Open my rules file creates it. TOML: lines starting with # are comments.</comment>
+  </data>
 </root>

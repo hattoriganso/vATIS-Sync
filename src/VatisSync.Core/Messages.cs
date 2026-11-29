@@ -132,6 +132,7 @@ public static class Msg
     public static readonly MessageKey AppUnexpected = new("app.unexpected", "path");
     public static readonly MessageKey AppUnexpectedNoFile = new("app.unexpected-no-file");
     public static readonly MessageKey AppUnexpectedLog = new("app.unexpected-log", "type", "message");
+    public static readonly MessageKey RulesStarterFile = new("rules.starter-file");
 
     // The tray
     public static readonly MessageKey TrayOpen = new("tray.open");

@@ -1,14 +1,16 @@
-using System.Text.Json;
+using Tomlyn;
+using Tomlyn.Model;
 
 namespace VatisSync.Core;
 
 /// <summary>
 /// The user's own per-airport text cleanup rules, read from a local file (nothing is downloaded), by default
-/// <c>%APPDATA%\VatisSync\replacements.json</c>. The file is re-read whenever it changes, so edits take effect on the
+/// <c>%APPDATA%\VatisSync\replacements.toml</c>. The file is re-read whenever it changes, so edits take effect on the
 /// next refresh without restarting.
 /// <para>
-/// File format: <c>{"replacements": {"KSFO": {"regex": "replacement"}}}</c>. Keys are regular expressions
-/// (.NET syntax); an empty replacement removes the match, along with any trailing <c>, . ;</c>.
+/// File format (TOML): one table per airport, one line per rule, applied in the order written:
+/// <c>[KSFO]</c> then <c>'CLSD' = 'CLOSED'</c>. Keys are regular expressions (.NET syntax), best written in single
+/// quotes so a backslash needs no escaping; an empty replacement removes the match, along with any trailing <c>, . ;</c>.
 /// </para>
 /// </summary>
 public sealed class LocalReplacementStore : IReplacementSource
@@ -27,7 +29,7 @@ public sealed class LocalReplacementStore : IReplacementSource
     public LocalReplacementStore(string? userFilePath = null) => _userFilePath = userFilePath;
 
     public static string DefaultUserFilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "VatisSync", "replacements.json");
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "VatisSync", "replacements.toml");
 
     public Task<IReadOnlyDictionary<string, ReplacementRules>> GetAsync(
         IEnumerable<string> airports, CancellationToken ct = default)
@@ -81,33 +83,32 @@ public sealed class LocalReplacementStore : IReplacementSource
         return null;
     }
 
-    /// <summary>Returns null if the JSON isn't a valid rules file.</summary>
-    public static Dictionary<string, ReplacementRules>? Parse(string json)
+    /// <summary>
+    /// The rules by airport, in the order written. Returns null if the text isn't valid TOML. Anything that is not an airport
+    /// table, and any rule whose replacement is not text, is left out. A pattern written twice keeps the last replacement.
+    /// </summary>
+    public static Dictionary<string, ReplacementRules>? Parse(string toml)
     {
+        TomlTable root;
         try
         {
-            using var doc = JsonDocument.Parse(json, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
-            if (doc.RootElement.ValueKind != JsonValueKind.Object ||
-                !doc.RootElement.TryGetProperty("replacements", out var reps) ||
-                reps.ValueKind != JsonValueKind.Object)
-                return null;
-
-            var all = new Dictionary<string, ReplacementRules>(StringComparer.OrdinalIgnoreCase);
-            foreach (var airport in reps.EnumerateObject())
-            {
-                if (airport.Value.ValueKind != JsonValueKind.Object) continue;
-                var rules = new List<KeyValuePair<string, string>>();
-                foreach (var rule in airport.Value.EnumerateObject())
-                    if (rule.Value.ValueKind == JsonValueKind.String)
-                        rules.Add(new(rule.Name, rule.Value.GetString()!));
-                all[airport.Name] = rules;
-            }
-            return all;
+            root = TomlSerializer.Deserialize<TomlTable>(toml) ?? [];
         }
-        catch (JsonException)
+        catch (Exception ex) when (ex is TomlException or InvalidDataException)
         {
             return null;
         }
+
+        var all = new Dictionary<string, ReplacementRules>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (airport, value) in root)
+        {
+            if (value is not TomlTable table) continue;
+            var rules = new List<KeyValuePair<string, string>>();
+            foreach (var (pattern, replacement) in table)
+                if (replacement is string text) rules.Add(new(pattern, text));
+            all[airport] = rules;
+        }
+        return all;
     }
 
     /// <summary>

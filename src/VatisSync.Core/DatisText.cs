@@ -8,7 +8,7 @@ namespace VatisSync.Core;
 public static class DatisText
 {
     /// <param name="rules">The airport's rules and frequency settings, defaults already resolved.</param>
-    /// <param name="airportReplacements">The airport's own rules from replacements.json, if it has any.</param>
+    /// <param name="airportReplacements">The airport's own rules from replacements.toml, if it has any.</param>
     /// <param name="deletions">Text the controller deleted by hand in vATIS. The sync only: it lives in vATIS.</param>
     /// <param name="contractions">The station's vATIS contractions. The sync only, for the same reason.</param>
     public static FormattedAtis Compose(
