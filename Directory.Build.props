@@ -10,7 +10,7 @@
   <!-- Shown in the file properties of the built exe and dlls. -->
   <PropertyGroup>
     <Copyright>Copyright (c) 2026 Gustavo Valdez</Copyright>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
   </PropertyGroup>
 
 </Project>
