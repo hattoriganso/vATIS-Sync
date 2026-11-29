@@ -227,8 +227,7 @@ public sealed class SyncEngine(
     {
         var stations = await DatisStationsAsync(ct).ConfigureAwait(false);
         var airports = stations.Select(s => s.Key.Icao).Distinct();
-        var rules = await replacements.GetAsync(airports, ct).ConfigureAwait(false);
-        var builtInByAirport = new Dictionary<string, ReplacementRules>();
+        var airportReplacements = await replacements.GetAsync(airports, ct).ConfigureAwait(false);
 
         var fetch = await datis.FetchAsync(ct).ConfigureAwait(false);
         Diag($"{(connectedOnly ? "refresh" : "initial fill")}: real-world D-ATIS fetch " +
@@ -245,19 +244,10 @@ public sealed class SyncEngine(
         {
             var state = await client.GetAtisAsync(s.Id, ct).ConfigureAwait(false);
 
-            var icao = s.Key.Icao;
-            var (disabledRules, frequencies) = RulesFor(icao);
-            if (!builtInByAirport.TryGetValue(icao, out var builtIn))
-                builtInByAirport[icao] = builtIn = BuiltInRules.PatternsFor(disabledRules);
-
-            var stationRules = new List<KeyValuePair<string, string>>(builtIn);
-            if (rules.TryGetValue(icao, out var airportRules)) stationRules.AddRange(airportRules);
-            if (removals is not null && removals.TryGetValue(s.Key, out var deleted))
-                stationRules.AddRange(DeletionTracker.AsRemovalRules(deleted));
-
             var contractions = DatisFormatter.BuildContractions(
                 await client.GetContractionsAsync(s.Key, ct).ConfigureAwait(false));
-            var text = DatisFormatter.Format(s.Key, fetch.Entries, now, stationRules, contractions, frequencies);
+            var text = DatisText.Compose(s.Key, fetch.Entries, now, options.RulesFor(s.Key.Icao),
+                airportReplacements.GetValueOrDefault(s.Key.Icao), removals?.GetValueOrDefault(s.Key), contractions);
 
             Diag($"{s.Key}: {(state.IsConnected ? "connected" : $"not connected ({state.NetworkConnectionStatus})")}, " +
                  $"real-world text {(text.IsAvailable ? $"available ({text.AirportConditions.Length}+{text.Notams.Length} chars)" : "not available")}, " +
@@ -293,7 +283,7 @@ public sealed class SyncEngine(
             }
 
             if (state.IsConnected) letters.NoteConnected(s.Key);
-            var sync = letters.ShouldSync(s.Key, text.AirportConditions, state.IsConnected);
+            var sync = letters.ShouldSync(s.Key, text, state.IsConnected);
 
             await client.ConfigureAtisAsync(s.Id, text.AirportConditions, text.Notams, sync, ct)
                 .ConfigureAwait(false);
@@ -302,13 +292,6 @@ public sealed class SyncEngine(
 
             Record(s.Key, state.IsConnected, text.IsAvailable, now);
         }
-    }
-
-    /// <summary>The disabled built-in rules and frequency handling for an airport: its own if it customizes them, else the defaults.</summary>
-    private (IReadOnlyList<string> DisabledRules, IReadOnlyDictionary<FrequencyRole, FrequencySetting> Frequencies) RulesFor(string icao)
-    {
-        if (options.PerAirport.TryGetValue(icao, out var own)) return (own.DisabledRules, own.Frequencies);
-        return (options.DisabledRules, options.Frequencies);
     }
 
     // Approval
@@ -610,9 +593,9 @@ public sealed class SyncEngine(
         public void NoteConnected(StationKey station) => _ready.Add(station);
         public void MarkSynced(StationKey station) => _synced.Add(station);
 
-        public bool ShouldSync(StationKey station, string airportConditions, bool connected) =>
+        public bool ShouldSync(StationKey station, FormattedAtis text, bool connected) =>
             !_startupDone &&
-            airportConditions != FormattedAtis.NotAvailable &&
+            text.IsAvailable &&
             !_synced.Contains(station) &&
             (connected || _ready.Contains(station));
     }

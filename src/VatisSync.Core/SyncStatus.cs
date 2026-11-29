@@ -36,6 +36,10 @@ public sealed record SyncOptions
     public IReadOnlyDictionary<FrequencyRole, FrequencySetting> Frequencies { get; init; } =
         new Dictionary<FrequencyRole, FrequencySetting>();
 
+    /// <summary>An airport's rules and frequency handling: its own if it customizes them, else the defaults.</summary>
+    public AirportRules RulesFor(string icao) =>
+        PerAirport.TryGetValue(icao, out var own) ? own : new AirportRules(DisabledRules, Frequencies);
+
     /// <summary>How long to wait for vATIS to answer after launching it, per attempt.</summary>
     public TimeSpan StartupTimeout { get; init; } = TimeSpan.FromMinutes(5);
 

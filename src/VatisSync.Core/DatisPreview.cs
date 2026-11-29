@@ -70,42 +70,28 @@ public sealed class DatisPreviewBuilder(IDatisSource datis, IReplacementSource r
         var now = _time.GetUtcNow();
 
         var local = await replacements.GetAsync(stations.Select(s => s.Icao).Distinct(), ct).ConfigureAwait(false);
-        var builtIn = BuiltInRules.PatternsFor(rules.DisabledRules);
-
-        var previews = new List<StationPreview>();
-        foreach (var key in stations.Distinct().Order())
-        {
-            var stationRules = new List<KeyValuePair<string, string>>(builtIn);
-            if (local.TryGetValue(key.Icao, out var airportRules)) stationRules.AddRange(airportRules);
-            previews.Add(BuildStation(key, fetch.Entries, now, stationRules, rules.Frequencies));
-        }
+        var previews = stations.Distinct().Order()
+            .Select(key => BuildStation(key, DatisText.Compose(key, fetch.Entries, now, rules, local.GetValueOrDefault(key.Icao)),
+                fetch.Entries, now))
+            .ToList();
         return new PreviewResult(previews, fetch.Error, fetch.FromCache, _fetchedAt);
     }
 
-    private static StationPreview BuildStation(
-        StationKey key, IReadOnlyList<DatisEntry> entries, DateTimeOffset now,
-        IReadOnlyList<KeyValuePair<string, string>> rules, IReadOnlyDictionary<FrequencyRole, FrequencySetting> frequencies)
+    private static StationPreview BuildStation(StationKey key, FormattedAtis final, IReadOnlyList<DatisEntry> entries, DateTimeOffset now)
     {
-        var entry = DatisFormatter.Find(entries, key);
-        if (entry is null || string.IsNullOrEmpty(entry.Datis))
-            return Unavailable(key, Messages.Get(Msg.SummaryNoData, new { station = key }), null, null);
-
-        DateTimeOffset? issued = DatisFormatter.TryParseUpdatedAt(entry.UpdatedAt, out var parsed) ? parsed : null;
-        var letter = Letter.Match(entry.Datis) is { Success: true } m ? m.Groups[1].Value : null;
-        if (issued is { } at && (now - at).TotalHours > DatisFormatter.MaxAgeHours)
-            return Unavailable(key, Messages.Get(Msg.SummaryTooOld, new { station = key }), letter, issued);
-
-        var final = DatisFormatter.Format(key, entries, now, rules, contractions: null, frequencies);
-        if (!final.IsAvailable) return Unavailable(key, Messages.Get(Msg.SummaryNoData, new { station = key }), letter, issued);
+        var source = final.Source;
+        var letter = source is not null && Letter.Match(source.Datis) is { Success: true } m ? m.Groups[1].Value : null;
+        if (!final.IsAvailable)
+        {
+            var problem = Messages.Get(final.Problem == DatisProblem.TooOld ? Msg.SummaryTooOld : Msg.SummaryNoData, new { station = key });
+            return new StationPreview(key, false, problem, letter, source?.Issued, "", "", [], []);
+        }
 
         var raw = DatisFormatter.Format(key, entries, now); // the same text with no rules and no frequency changes
-        return new StationPreview(key, true, null, letter, issued, final.AirportConditions, final.Notams,
+        return new StationPreview(key, true, null, letter, source?.Issued, final.AirportConditions, final.Notams,
             WordDiff.Unified(raw.AirportConditions, final.AirportConditions),
             WordDiff.Unified(raw.Notams, final.Notams));
     }
-
-    private static StationPreview Unavailable(StationKey key, string problem, string? letter, DateTimeOffset? issued) =>
-        new(key, false, problem, letter, issued, "", "", [], []);
 
     private async Task<DatisFetchResult> GetFetchAsync(bool force, CancellationToken ct)
     {

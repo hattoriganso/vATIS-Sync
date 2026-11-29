@@ -4,14 +4,37 @@ using System.Text.RegularExpressions;
 namespace VatisSync.Core;
 
 /// <summary>One entry from https://atis.info/api/all.</summary>
-public sealed record DatisEntry(string Airport, string Type, string Datis, string? UpdatedAt);
+public sealed record DatisEntry(string Airport, string Type, string Datis, string? UpdatedAt)
+{
+    /// <summary>When atis.info last updated it; null when the time cannot be read (that does not make the text unusable).</summary>
+    public DateTimeOffset? Issued => !string.IsNullOrWhiteSpace(UpdatedAt) && DateTimeOffset.TryParse(UpdatedAt,
+        CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var at) ? at : null;
+}
+
+/// <summary>Why a station has no real-world text to use.</summary>
+public enum DatisProblem
+{
+    None,
+
+    /// <summary>The feed has nothing for it, or nothing readable.</summary>
+    NoData,
+
+    /// <summary>The feed's text is older than <see cref="DatisFormatter.MaxAgeHours"/>.</summary>
+    TooOld,
+}
 
 /// <summary>Result of formatting: text for the Airport Conditions and NOTAMs fields.</summary>
-public sealed record FormattedAtis(string AirportConditions, string Notams)
+/// <param name="Problem">Why there is no text, when there is none.</param>
+/// <param name="Source">The feed entry the text comes from. Kept when it is too old, so its letter and time can be shown.</param>
+public sealed record FormattedAtis(string AirportConditions, string Notams, DatisProblem Problem = DatisProblem.None,
+    DatisEntry? Source = null)
 {
+    /// <summary>What vATIS is given when there is no real-world text.</summary>
     public const string NotAvailable = "D-ATIS NOT AVBL.";
-    public static FormattedAtis Unavailable { get; } = new(NotAvailable, "");
-    public bool IsAvailable => AirportConditions != NotAvailable;
+
+    public static FormattedAtis Unavailable(DatisProblem problem, DatisEntry? source = null) => new(NotAvailable, "", problem, source);
+
+    public bool IsAvailable => Problem == DatisProblem.None;
 }
 
 /// <summary>
@@ -57,13 +80,12 @@ public static class DatisFormatter
         IReadOnlyList<KeyValuePair<string, string>>? contractions = null,
         IReadOnlyDictionary<FrequencyRole, FrequencySetting>? frequencies = null)
     {
-        if (entries is null) return FormattedAtis.Unavailable;
+        var entry = entries is null ? null : Find(entries, station);
+        if (entry is null || string.IsNullOrEmpty(entry.Datis)) return FormattedAtis.Unavailable(DatisProblem.NoData);
+        if (entry.Issued is { } issued && (now - issued).TotalHours > MaxAgeHours) return FormattedAtis.Unavailable(DatisProblem.TooOld, entry);
 
-        var entry = Find(entries, station);
-        if (entry is null || IsTooOld(entry, now)) return FormattedAtis.Unavailable;
-
-        var text = Printable(entry.Datis ?? "");
-        if (text.Length == 0) return FormattedAtis.Unavailable;
+        var text = Printable(entry.Datis);
+        if (text.Length == 0) return FormattedAtis.Unavailable(DatisProblem.NoData, entry);
 
         // Split first and clean each part on its own, so no rule or tidy step can move text across the header.
         // Only the first header splits; a later "CHECK NOTAMS." is ordinary NOTAM text.
@@ -73,7 +95,8 @@ public static class DatisFormatter
         var notams = header.Success ? text[(header.Index + header.Length)..] : "";
         return new FormattedAtis(
             Clean(conditions, replacements, contractions, frequencies),
-            Clean(notams, replacements, contractions, frequencies));
+            Clean(notams, replacements, contractions, frequencies),
+            Source: entry);
     }
 
     private static string Clean(
@@ -102,12 +125,8 @@ public static class DatisFormatter
             .ToList();
 
     // The last entry for the airport and type wins, as the feed lists one per station.
-    public static DatisEntry? Find(IReadOnlyList<DatisEntry> entries, StationKey station) =>
+    private static DatisEntry? Find(IReadOnlyList<DatisEntry> entries, StationKey station) =>
         entries.LastOrDefault(e => e.Airport == station.Icao && e.Type == station.DatisType);
-
-    // A timestamp that cannot be read does not make the text unusable.
-    private static bool IsTooOld(DatisEntry entry, DateTimeOffset now) =>
-        TryParseUpdatedAt(entry.UpdatedAt, out var updated) && (now - updated).TotalHours > MaxAgeHours;
 
     /// <summary>
     /// Drops the header (the first two sentences: station, information letter and time, then the weather) and the
@@ -179,13 +198,6 @@ public static class DatisFormatter
             text = Regex.Replace(text, @"(?<!@)\b" + Regex.Escape(words) + @"\b(?=[,. ;])", variable.Replace("$", "$$"));
         }
         return text;
-    }
-
-    internal static bool TryParseUpdatedAt(string? s, out DateTimeOffset result)
-    {
-        result = default;
-        return !string.IsNullOrWhiteSpace(s) && DateTimeOffset.TryParse(s, CultureInfo.InvariantCulture,
-            DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out result);
     }
 
     /// <summary>

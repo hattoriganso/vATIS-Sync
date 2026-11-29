@@ -43,6 +43,42 @@ public class DatisFormatterTests
         Assert.False(DatisFormatter.Format(K("KSFO_A"), [Entry(Sample)], Now).IsAvailable);
     }
 
+    [Fact]
+    public void Unavailable_text_says_why_and_keeps_what_it_came_from()
+    {
+        var old = Entry(Sample, updated: Now.AddHours(-2).ToString("yyyy-MM-ddTHH:mm:ss.ffffff"));
+        var unreadable = Entry("\u200E\u202E"); // invisible formatting characters only: dropped, nothing left
+        var cases = new (IReadOnlyList<DatisEntry>? Entries, StationKey Station, DatisProblem Problem, DatisEntry? Source)[]
+        {
+            (null, K("KSFO"), DatisProblem.NoData, null),
+            ([Entry(Sample)], K("KOAK"), DatisProblem.NoData, null),
+            ([Entry("")], K("KSFO"), DatisProblem.NoData, null),
+            ([unreadable], K("KSFO"), DatisProblem.NoData, unreadable),
+            ([old], K("KSFO"), DatisProblem.TooOld, old), // its letter and time are still shown
+        };
+        foreach (var (entries, station, problem, source) in cases)
+        {
+            var r = DatisFormatter.Format(station, entries, Now);
+            Assert.False(r.IsAvailable);
+            Assert.Equal(FormattedAtis.NotAvailable, r.AirportConditions); // what vATIS gets is unchanged
+            Assert.Equal(problem, r.Problem);
+            Assert.Same(source, r.Source);
+        }
+
+        var fine = Entry(Sample);
+        var ok = DatisFormatter.Format(K("KSFO"), [fine], Now);
+        Assert.Equal((DatisProblem.None, fine), (ok.Problem, ok.Source));
+    }
+
+    [Theory]
+    [InlineData("2026-11-07T11:50:00.000000", "2026-11-07T11:50:00+00:00")]
+    [InlineData("2026-11-07T11:50:00Z", "2026-11-07T11:50:00+00:00")]
+    [InlineData("garbage", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void A_feed_entry_reads_its_own_time(string? updatedAt, string? issued) =>
+        Assert.Equal(issued is null ? null : DateTimeOffset.Parse(issued), new DatisEntry("KSFO", "combined", "", updatedAt).Issued);
+
     [Theory]
     [InlineData("KSFO", "combined")]
     [InlineData("KSFO_A", "arr")]
