@@ -213,31 +213,24 @@ public class FrequencyDetectorTests(ITestOutputHelper output)
         Assert.Equal(Messages.Get(key, new { value = value?.Trim() }), problem);
     }
 
-    // ---- through the formatter, on the real capture ----
-
-    private static readonly List<DatisEntry> Entries = JsonSerializer.Deserialize<List<DatisEntry>>(
-        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "atis-info-all-2026-11-07.json")),
-        new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
-
-    private static readonly DateTimeOffset Now = Entries
-        .Select(e => DateTimeOffset.Parse(e.UpdatedAt![..26], null, System.Globalization.DateTimeStyles.AssumeUniversal))
-        .Max().AddMinutes(1);
-
-    private static string Station(DatisEntry e) => e.Type switch
-    { "arr" => e.Airport + "_A", "dep" => e.Airport + "_D", _ => e.Airport };
+    // ---- through the formatter, on the real captures ----
 
     private static int Count(string text, string part) => text.Split(part).Length - 1;
 
     private static string Text(FormattedAtis f) => (f.AirportConditions + " NOTAMS... " + f.Notams).Trim();
 
-    [Fact]
-    public void Real_capture_removal_leaves_clean_text_and_no_frequency_behind()
+    [Theory]
+    [MemberData(nameof(Captures.Files), MemberType = typeof(Captures))]
+    public void Real_capture_removal_leaves_clean_text_and_no_frequency_behind(string capture)
     {
+        var entries = Captures.Load(capture);
+        var now = Captures.NowFor(entries);
+        string Station(DatisEntry e) => Captures.Station(e);
         var changed = 0; var edits = new List<string>();
-        foreach (var e in Entries)
+        foreach (var e in entries)
         {
-            var before = DatisFormatter.Format(Station(e), Entries, Now);
-            var after = DatisFormatter.Format(Station(e), Entries, Now, frequencies: All(Remove));
+            var before = DatisFormatter.Format(Station(e), entries, now);
+            var after = DatisFormatter.Format(Station(e), entries, now, frequencies: All(Remove));
 
             // Removal must not add stray punctuation (the source text itself has a few, such as KCHS's "PUSHBACK. .").
             foreach (var junk in new[] { "..", " ,", ", ,", " ." })
@@ -255,12 +248,15 @@ public class FrequencyDetectorTests(ITestOutputHelper output)
         Assert.True(changed > 20, $"expected many airports to change, got {changed}");
     }
 
-    [Fact]
-    public void Real_capture_override_writes_the_chosen_frequency_everywhere()
+    [Theory]
+    [MemberData(nameof(Captures.Files), MemberType = typeof(Captures))]
+    public void Real_capture_override_writes_the_chosen_frequency_everywhere(string capture)
     {
-        foreach (var e in Entries)
+        var entries = Captures.Load(capture);
+        var now = Captures.NowFor(entries);
+        foreach (var e in entries)
         {
-            var after = Text(DatisFormatter.Format(Station(e), Entries, Now, frequencies: All(Override("121.9"))));
+            var after = Text(DatisFormatter.Format(Captures.Station(e), entries, now, frequencies: All(Override("121.9"))));
             foreach (var m in FrequencyDetector.Detect(after).Where(m => !m.Ignored))
                 Assert.Equal("121.9", m.Frequency);
         }

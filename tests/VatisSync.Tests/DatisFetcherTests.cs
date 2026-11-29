@@ -107,12 +107,13 @@ public class DatisFetcherTests
         Assert.All(list, e => Assert.Equal("", e.Datis));
     }
 
-    [Fact]
-    public void Full_real_capture_parses_all_entries()
+    [Theory]
+    [MemberData(nameof(Captures.Files), MemberType = typeof(Captures))]
+    public void Full_real_capture_parses_all_entries(string capture)
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "atis-info-all-2026-11-07.json");
-        var list = DatisFetcher.Parse(File.ReadAllText(path), out var error)!;
+        var json = File.ReadAllText(Captures.Path(capture));
+        var list = DatisFetcher.Parse(json, out var error)!;
         Assert.Null(error);
-        Assert.Equal(88, list.Count);
+        Assert.Equal(System.Text.Json.JsonDocument.Parse(json).RootElement.GetArrayLength(), list.Count);
     }
 }

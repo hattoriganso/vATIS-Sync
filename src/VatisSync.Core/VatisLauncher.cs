@@ -43,7 +43,7 @@ public sealed class VatisLauncher : IVatisLauncher
     }
 
     /// <summary>
-    /// Sets <c>autoFetchAtisLetter</c> to true if the key exists (as the original script does).
+    /// Sets <c>autoFetchAtisLetter</c> to true if the key exists.
     /// Returns true if the file was changed. Never throws; a missing or unreadable file is left alone.
     /// </summary>
     public static bool EnableAutoFetchAtisLetter(string configPath)

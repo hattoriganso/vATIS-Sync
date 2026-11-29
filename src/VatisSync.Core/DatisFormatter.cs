@@ -15,7 +15,9 @@ public sealed record FormattedAtis(string AirportConditions, string Notams)
 }
 
 /// <summary>
-/// Port of get_datis() from vATISLoad.py. Pure: no network or vATIS access, so it is unit-testable.
+/// Turns one station's real-world D-ATIS into the two vATIS fields: the body without its header and closing line is
+/// split at the NOTAM header, and each part is cleaned by the rules and frequency settings, tidied, and shortened with
+/// the station's contractions. Pure: no network or vATIS access, so it is unit-testable.
 /// </summary>
 public static class DatisFormatter
 {
@@ -24,8 +26,25 @@ public static class DatisFormatter
     /// <summary>Rules are user-editable regexes, so cap how long any one may run.</summary>
     private static readonly TimeSpan RuleTimeout = TimeSpan.FromSeconds(1);
 
-    private static readonly Regex NoticeToAirmen = new(
-        @"NOTICES? TO AIR ?(?:MEN|MISSIONS)(?:, NOTAMS)?\.? ", RegexOptions.Compiled);
+    private const RegexOptions Opts = RegexOptions.Compiled | RegexOptions.CultureInvariant;
+
+    // Every spelling of the NOTAM header seen in the feeds: NOTICE(S) TO AIRMEN / AIR MEN / AIR MISSIONS, with or
+    // without ", NOTAMS" and the period, a bare "NOTAM." or "NOTAMS.", and "NOTAMS..." as some feeds already write it.
+    // It may also end the text, when the feed announces NOTAMs and lists none (KSDF, 2026-11-29).
+    private static readonly Regex NotamHeader = new(
+        @"(?:NOTICES? TO AIR ?(?:MEN|MISSIONS)(?:, NOTAMS)?\.?|NOTAMS?\.|NOTAMS\.\.\.)(?: |$)", Opts);
+
+    /// <summary>The closing line, "...ADVS YOU HAVE INFO X.": the body ends before it and the dots in front of it.</summary>
+    private const string Closing = "ADVS YOU HAVE";
+
+    // Punctuation tidying, in order. An ellipsis (three or more periods) is never shortened.
+    private static readonly (Regex Pattern, string Replacement)[] Tidy =
+    [
+        (new(@"(?:[,;]|(?<!\.)\.) ?(?=,)", Opts), ""),   // two marks in a row before a comma: the comma stays
+        (new(@"[,;] ?(?=\.)", Opts), ""),                // a comma or semicolon before a period: the period stays
+        (new(@" +(?=[,;]|\.(?![.\d]))", Opts), ""),      // no space before a mark (a decimal ".5" keeps it)
+        (new(@"(?<!\.)\.\.(?!\.)", Opts), "."),          // a doubled period is one period
+    ];
 
     /// <summary>"KSFO_A" -> "arr", "KSFO_D" -> "dep", otherwise "combined".</summary>
     public static string AtisTypeFor(string station) =>
@@ -45,97 +64,132 @@ public static class DatisFormatter
     {
         if (entries is null || station.Length < 4) return FormattedAtis.Unavailable;
 
-        var icao = station[..4];
-        var type = AtisTypeFor(station);
-        var datis = "";
+        var entry = Find(entries, station[..4], AtisTypeFor(station));
+        if (entry is null || IsTooOld(entry, now)) return FormattedAtis.Unavailable;
 
-        foreach (var e in entries)
-        {
-            if (e.Airport != icao || e.Type != type) continue;
-            datis = e.Datis ?? "";
-            // Ignore D-ATIS more than 1.75 hours old (unparseable timestamps are ignored, as in the original).
-            if (TryParseUpdatedAt(e.UpdatedAt, out var updated) &&
-                (now - updated).TotalHours > MaxAgeHours)
-                return FormattedAtis.Unavailable;
-        }
+        var text = Printable(entry.Datis ?? "");
+        if (text.Length == 0) return FormattedAtis.Unavailable;
 
-        datis = Printable(datis);
-        if (datis.Length == 0) return FormattedAtis.Unavailable;
+        // Split first and clean each part on its own, so no rule or tidy step can move text across the header.
+        // Only the first header splits; a later "CHECK NOTAMS." is ordinary NOTAM text.
+        text = Body(text);
+        var header = NotamHeader.Match(text);
+        var conditions = header.Success ? text[..header.Index] : text;
+        var notams = header.Success ? text[(header.Index + header.Length)..] : "";
+        return new FormattedAtis(
+            Clean(conditions, replacements, contractions, frequencies),
+            Clean(notams, replacements, contractions, frequencies));
+    }
 
-        // Strip beginning (first two sentences) and ending ("...ADVS YOU HAVE") D-ATIS text.
-        datis = string.Join(". ", datis.Split(". ").Skip(2));
-        datis = Regex.Replace(datis, " ...ADVS YOU HAVE.*", "", RegexOptions.Singleline);
-        // Covers the upstream forms (NOTICE TO AIR MISSIONS[, NOTAMS]. / AIR MEN. / AIRMEN.) plus
-        // variants seen in real feeds that upstream misses: "NOTICES TO AIRMEN." (KPHX) and a missing
-        // period, "NOTICE TO AIRMEN RWY ..." (KVNY).
-        datis = NoticeToAirmen.Replace(datis, "NOTAMS... ");
-        datis = datis
-            .Replace("NOTAMS. ", "NOTAMS... ")
-            .Replace("NOTAM. ", "NOTAMS... ");
-
-        if (replacements is not null)
-        {
-            foreach (var (pattern, replacement) in replacements)
-            {
-                var repl = ToDotNetReplacement(replacement.Replace("%r", ""));
-                try { datis = Regex.Replace(datis, pattern + "[,.;]{0,2}", repl, RegexOptions.None, RuleTimeout); }
-                catch (Exception ex) when (ex is ArgumentException or RegexMatchTimeoutException)
-                {
-                    // Bad or pathological rule: skip it rather than crash or hang the sync.
-                }
-            }
-        }
-
+    private static string Clean(
+        string text,
+        IReadOnlyList<KeyValuePair<string, string>>? replacements,
+        IReadOnlyList<KeyValuePair<string, string>>? contractions,
+        IReadOnlyDictionary<FrequencyRole, FrequencySetting>? frequencies)
+    {
+        text = ApplyRules(text, replacements);
         // After the rules, so a frequency inside text they already removed is not seen twice.
-        datis = FrequencyDetector.Apply(datis, frequencies);
-
-        datis = Regex.Replace(datis, @"\s+", " ").Trim();
-
-        datis = datis.Replace("...", "/./").Replace("..", ".")
-            .Replace("/./", "...").Replace("  ", " ").Replace(" . ", ". ")
-            .Replace(", ,", ",").Replace(" ; ", "; ").Replace(" .,", " ,")
-            .Replace(" , ", ", ").Replace("., ", ", ").Replace("&amp;", "&")
-            .Replace(" ;.", ".").Replace(" ;,", ",");
-
-        if (contractions is not null)
-        {
-            foreach (var (text, variable) in contractions)
-            {
-                if (text.Length == 0 || text.All(char.IsDigit)) continue;
-                var c = Regex.Escape(text);
-                foreach (var follow in new[] { ",", ".", " ", ";" })
-                    datis = Regex.Replace(datis, @"(?<!@)\b" + c + @"\b" + Regex.Escape(follow),
-                        variable.Replace("$", "$$") + follow.Replace("$", "$$"));
-            }
-        }
-
-        const string marker = "NOTAMS... ";
-        var idx = datis.IndexOf(marker, StringComparison.Ordinal);
-        return idx >= 0
-            ? new FormattedAtis(datis[..idx], datis[(idx + marker.Length)..])
-            : new FormattedAtis(datis, "");
+        text = FrequencyDetector.Apply(text, frequencies);
+        text = TidyPunctuation(Regex.Replace(text, @"\s+", " ").Trim().Replace("&amp;", "&"));
+        return Contract(text, contractions);
     }
 
     /// <summary>
-    /// Builds the contraction list like contraction_replacements(): first variable wins for
-    /// duplicate text, longest text first.
+    /// The text contractions are matched against: each text once, mapped to the first variable that has it, longest
+    /// text first so a long phrase wins over a word inside it.
     /// </summary>
     public static List<KeyValuePair<string, string>> BuildContractions(
-        IEnumerable<KeyValuePair<string, string>> variableToText)
+        IEnumerable<KeyValuePair<string, string>> variableToText) =>
+        variableToText
+            .DistinctBy(v => v.Value)
+            .Select(v => new KeyValuePair<string, string>(v.Value, "@" + v.Key))
+            .OrderByDescending(c => c.Key.Length)
+            .ToList();
+
+    // The last entry for the airport and type wins, as the feed lists one per station.
+    private static DatisEntry? Find(IReadOnlyList<DatisEntry> entries, string icao, string type) =>
+        entries.LastOrDefault(e => e.Airport == icao && e.Type == type);
+
+    // A timestamp that cannot be read does not make the text unusable.
+    private static bool IsTooOld(DatisEntry entry, DateTimeOffset now) =>
+        TryParseUpdatedAt(entry.UpdatedAt, out var updated) && (now - updated).TotalHours > MaxAgeHours;
+
+    /// <summary>
+    /// Drops the header (the first two sentences: station, information letter and time, then the weather) and the
+    /// closing line. Text with fewer than three sentences has no body.
+    /// </summary>
+    private static string Body(string text)
     {
-        var seen = new Dictionary<string, string>();
-        foreach (var (variable, text) in variableToText)
-            if (!seen.ContainsKey(text)) seen[text] = "@" + variable;
-        return seen.OrderByDescending(kv => kv.Key.Length).ToList();
+        var at = -2;
+        for (var sentence = 0; sentence < 2; sentence++)
+        {
+            at = text.IndexOf(". ", at + 2, StringComparison.Ordinal);
+            if (at < 0) return "";
+        }
+        var body = text[(at + 2)..];
+        var end = body.IndexOf(Closing, StringComparison.Ordinal);
+        if (end < 0 || (end > 0 && char.IsLetterOrDigit(body[end - 1]))) return body;
+
+        // Step back over "  ...  " before it, but keep a single period: it ends the last sentence.
+        while (end > 0 && char.IsWhiteSpace(body[end - 1])) end--;
+        var dots = end;
+        while (dots > 0 && body[dots - 1] == '.') dots--;
+        if (end - dots >= 2)
+        {
+            end = dots;
+            while (end > 0 && char.IsWhiteSpace(body[end - 1])) end--;
+        }
+        return body[..end];
+    }
+
+    // One fix can expose another ("S6 . .. TWY" needs two passes), so repeat until nothing changes.
+    private static string TidyPunctuation(string text)
+    {
+        for (var pass = 0; pass < 5; pass++)
+        {
+            var before = text;
+            foreach (var (pattern, replacement) in Tidy) text = pattern.Replace(text, replacement);
+            if (text == before) break;
+        }
+        return text;
+    }
+
+    // Each rule also takes up to two marks right after its match, so a removed phrase leaves no stray comma behind.
+    private static string ApplyRules(string text, IReadOnlyList<KeyValuePair<string, string>>? rules)
+    {
+        if (rules is null) return text;
+        foreach (var (pattern, replacement) in rules)
+        {
+            try
+            {
+                text = Regex.Replace(text, pattern + "[,.;]{0,2}", ToDotNetReplacement(replacement.Replace("%r", "")),
+                    RegexOptions.None, RuleTimeout);
+            }
+            catch (Exception ex) when (ex is ArgumentException or RegexMatchTimeoutException)
+            {
+                // Bad or pathological rule: skip it rather than crash or hang the sync.
+            }
+        }
+        return text;
+    }
+
+    // A contraction replaces its text only as a whole word followed by a space or a mark, and never inside a
+    // variable already put in (the "@" guard). All-digit texts are left alone: they would replace numbers.
+    private static string Contract(string text, IReadOnlyList<KeyValuePair<string, string>>? contractions)
+    {
+        if (contractions is null) return text;
+        foreach (var (words, variable) in contractions)
+        {
+            if (words.Length == 0 || words.All(char.IsDigit)) continue;
+            text = Regex.Replace(text, @"(?<!@)\b" + Regex.Escape(words) + @"\b(?=[,. ;])", variable.Replace("$", "$$"));
+        }
+        return text;
     }
 
     internal static bool TryParseUpdatedAt(string? s, out DateTimeOffset result)
     {
         result = default;
-        if (string.IsNullOrWhiteSpace(s)) return false;
-        // Original truncates to 26 chars and treats the value as UTC.
-        var trimmed = s.Length > 26 ? s[..26] : s;
-        return DateTimeOffset.TryParse(trimmed, CultureInfo.InvariantCulture,
+        return !string.IsNullOrWhiteSpace(s) && DateTimeOffset.TryParse(s, CultureInfo.InvariantCulture,
             DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out result);
     }
 

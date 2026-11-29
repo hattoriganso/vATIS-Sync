@@ -1,9 +1,8 @@
 ﻿namespace VatisSync.Core;
 
 /// <summary>
-/// The sync loop, ported from main() / configure_atises() / connect_atises() in vATISLoad.py:
-/// push real-world D-ATIS text into vATIS, connect the wanted stations, then refresh every interval.
-/// Unlike the script, it survives vATIS closing or restarting (it waits, then starts over).
+/// The sync loop: push real-world D-ATIS text into vATIS, connect the wanted stations, then refresh every interval.
+/// It survives vATIS closing or restarting (it waits, then starts over).
 /// </summary>
 public sealed class SyncEngine(
     IVatisClient client,

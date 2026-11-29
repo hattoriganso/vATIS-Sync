@@ -27,8 +27,8 @@ public sealed record VatisAtisState(string NetworkConnectionStatus, string Airpo
 }
 
 /// <summary>
-/// Talks to vATIS's local websocket API. Like the original script, each request uses its own short-lived
-/// connection (some calls are fire-and-forget, and connectAtis may not reply at all).
+/// Talks to vATIS's local websocket API. Each request uses its own short-lived connection, since some calls are
+/// fire-and-forget and connectAtis may not reply at all.
 /// </summary>
 /// <param name="trace">Told every message sent to and received from vATIS, as it happens, for the activity log.</param>
 public sealed class VatisClient(IVatisSocketFactory factory, Action<string>? trace = null) : IVatisClient

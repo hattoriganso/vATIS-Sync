@@ -88,4 +88,82 @@ public class DatisFormatterTests
         var r = DatisFormatter.Format("KSFO", [Entry(Sample)], Now, reps);
         Assert.True(r.IsAvailable);
     }
+
+    private const string Head = "SFO ATIS INFO A 1156Z. 28010KT 10SM CLR. ";
+
+    private static FormattedAtis Body(string body, IReadOnlyList<KeyValuePair<string, string>>? contractions = null) =>
+        DatisFormatter.Format("KSFO", [Entry(Head + body + " ...ADVS YOU HAVE INFO A.")], Now, null, contractions);
+
+    [Theory]
+    [InlineData("TWYS Y1, Z7 CLSD ;, TWY K CLSD.", "TWYS Y1, Z7 CLSD, TWY K CLSD.")]   // KDTW
+    [InlineData("RWY 3 REIL OTS. . TWY A CLSD.", "RWY 3 REIL OTS. TWY A CLSD.")]       // KCHS
+    [InlineData("TWY S6 . .. TWY A1 CLSD.", "TWY S6. TWY A1 CLSD.")]                   // KPHL
+    [InlineData("RWY 34L PAPI OTS .", "RWY 34L PAPI OTS.")]                            // KVNY
+    [InlineData("RWY 5L ,23R CL MARKINGS NOT STD.", "RWY 5L,23R CL MARKINGS NOT STD.")] // KRDU
+    [InlineData("MID FIELD CARGO . . . BIRD ACTIVITY.", "MID FIELD CARGO... BIRD ACTIVITY.")] // KBWI
+    [InlineData("TWY C ,. TWY D CLSD.", "TWY C. TWY D CLSD.")]
+    [InlineData("VIS .5 MI. WIND CALM...", "VIS .5 MI. WIND CALM...")]                 // a decimal and an ellipsis stay
+    [InlineData("TWY A &amp; B CLSD.", "TWY A & B CLSD.")]
+    public void Punctuation_left_over_by_the_feed_is_tidied(string body, string expected) =>
+        Assert.Equal(expected, Body(body).AirportConditions);
+
+    [Fact]
+    public void The_closing_line_goes_but_the_last_sentence_keeps_its_period()
+    {
+        Assert.Equal("TWY B CLSD.", Body("TWY B CLSD.").AirportConditions);
+        var noDots = DatisFormatter.Format("KSFO", [Entry(Head + "TWY B. ADVS YOU HAVE INFO A.")], Now);
+        Assert.Equal("TWY B.", noDots.AirportConditions);
+    }
+
+    [Fact]
+    public void A_feed_that_already_writes_NOTAMS_dots_is_split_there()
+    {
+        var r = Body("RWY 26 IN USE. NOTAMS... TWY R10 CLSD.");                   // KATL
+        Assert.Equal("RWY 26 IN USE.", r.AirportConditions);
+        Assert.Equal("TWY R10 CLSD.", r.Notams);
+    }
+
+    [Fact]
+    public void Only_the_first_header_splits_and_a_later_one_stays_as_text()
+    {
+        var r = Body("RWY 10L IN USE. NOTICE TO AIRMEN. TFR IN EFFECT CHECK NOTAMS. TWY A CLSD.");   // KDJT
+        Assert.Equal("RWY 10L IN USE.", r.AirportConditions);
+        Assert.Equal("TFR IN EFFECT CHECK NOTAMS. TWY A CLSD.", r.Notams);
+    }
+
+    [Fact]
+    public void A_NOTAMS_contraction_does_not_break_the_split()
+    {
+        var c = DatisFormatter.BuildContractions([new("NOTAMS", "NOTAMS"), new("RWY", "RWY")]);
+        var r = Body("RWY 26 IN USE. NOTICE TO AIRMEN. TWY B CLSD. CHECK NOTAMS.", c);
+        Assert.Equal("@RWY 26 IN USE.", r.AirportConditions);            // no stray "@" left at the end
+        Assert.Equal("TWY B CLSD. CHECK @NOTAMS.", r.Notams);
+    }
+
+    [Fact]
+    public void A_contraction_is_matched_literally()
+    {
+        var c = DatisFormatter.BuildContractions([new("DOT", "A.B")]);
+        Assert.Equal("@DOT AND AXB.", Body("A.B AND AXB.", c).AirportConditions);
+    }
+
+    [Fact]
+    public void A_rule_never_moves_the_notams_into_the_airport_conditions()
+    {
+        // KABQ on 2026-11-07: the Flight Service rule removed a sentence right after the header and, with it, the split.
+        var text = Head + "DEPG RWY 8. NOTICE TO AIRMEN. HAZARDOUS WX IN THE ABQ AREA CONTACT FSS FOR DETAILS. " +
+                   "UNLIT TOWER 2.7 MILES WEST OF KABQ. ...ADVS YOU HAVE INFO P.";
+        var r = DatisFormatter.Format("KSFO", [Entry(text)], Now, BuiltInRules.PatternsFor());
+        Assert.Equal("DEPG RWY 8.", r.AirportConditions);
+        Assert.Equal("UNLIT TOWER 2.7 MILES WEST OF KABQ.", r.Notams);
+    }
+
+    [Fact]
+    public void A_header_with_no_notams_after_it_is_removed()
+    {
+        // KSDF on 2026-11-29: "SIMUL DEPARTURES IN USE. NOTICE TO AIRMEN. ...ADVS YOU HAVE INFO L."
+        var r = Body("SIMUL DEPARTURES IN USE. NOTICE TO AIRMEN.");
+        Assert.Equal("SIMUL DEPARTURES IN USE.", r.AirportConditions);
+        Assert.Equal("", r.Notams);
+    }
 }

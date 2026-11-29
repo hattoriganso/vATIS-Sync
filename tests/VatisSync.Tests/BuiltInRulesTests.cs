@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using VatisSync.Core;
 using Xunit.Abstractions;
@@ -7,32 +6,28 @@ namespace VatisSync.Tests;
 
 public class BuiltInRulesTests(ITestOutputHelper output)
 {
-    private static readonly List<DatisEntry> Entries = JsonSerializer.Deserialize<List<DatisEntry>>(
-        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "atis-info-all-2026-11-07.json")),
-        new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+    private const string GoldenCapture = "atis-info-all-2026-11-07.json";
 
-    private static readonly DateTimeOffset Now = Entries
-        .Select(e => DateTimeOffset.Parse(e.UpdatedAt![..26], null, System.Globalization.DateTimeStyles.AssumeUniversal))
-        .Max().AddMinutes(1);
+    private static readonly DateTimeOffset Now = new(2026, 11, 7, 12, 0, 0, TimeSpan.Zero);
 
-    private static string Station(DatisEntry e) => e.Type switch
-    { "arr" => e.Airport + "_A", "dep" => e.Airport + "_D", _ => e.Airport };
+    private static string[] Sentences(string text) =>
+        Regex.Split(text.Trim(), @"(?<=\.)\s+").Select(s => s.Trim()).Where(s => s.Length > 0).ToArray();
 
-    private static string[] Sentences(FormattedAtis f) =>
-        Regex.Split((f.AirportConditions + " " + f.Notams).Trim(), @"(?<=\.)\s+")
-            .Select(s => s.Trim()).Where(s => s.Length > 0).ToArray();
+    private static string[] Sentences(FormattedAtis f) => Sentences(f.AirportConditions + " " + f.Notams);
 
     private static ReplacementRules Only(string id) =>
         BuiltInRules.PatternsFor(BuiltInRules.All.Select(r => r.Id).Where(i => i != id));
 
     /// <summary>(airport/type, sentence) pairs that disappeared, and ones that appeared, when applying the rules.</summary>
-    private static (List<string> Removed, List<string> Added) Diff(ReplacementRules rules)
+    private static (List<string> Removed, List<string> Added) Diff(string capture, ReplacementRules rules)
     {
+        var entries = Captures.Load(capture);
+        var now = Captures.NowFor(entries);
         var removed = new List<string>(); var added = new List<string>();
-        foreach (var e in Entries)
+        foreach (var e in entries)
         {
-            var before = Sentences(DatisFormatter.Format(Station(e), Entries, Now));
-            var after = Sentences(DatisFormatter.Format(Station(e), Entries, Now, rules));
+            var before = Sentences(DatisFormatter.Format(Captures.Station(e), entries, now));
+            var after = Sentences(DatisFormatter.Format(Captures.Station(e), entries, now, rules));
             removed.AddRange(before.Except(after).Select(s => $"{e.Airport}/{e.Type}: {s}"));
             added.AddRange(after.Except(before).Select(s => $"{e.Airport}/{e.Type}: {s}"));
         }
@@ -89,29 +84,43 @@ public class BuiltInRulesTests(ITestOutputHelper output)
     [InlineData("flight-service-pointers", 15)]
     [InlineData("drone-laser-reports", 6)]
     [InlineData("tfr-notam-pointers", 2)]
-    public void Real_data_each_rule_only_removes_sentences_never_edits_them(string id, int expectedRemoved)
+    public void Golden_counts_each_rule_only_removes_sentences_never_edits_them(string id, int expectedRemoved)
     {
-        // Golden counts over the 88-entry capture: a change here means a rule now touches different text,
+        // Golden counts over the 2026-11-07 capture: a change here means a rule now touches different text,
         // so review the logged sentences before updating the number.
-        var (removed, added) = Diff(Only(id));
+        var (removed, added) = Diff(GoldenCapture, Only(id));
         removed.ForEach(s => output.WriteLine("- " + s));
         Assert.Empty(added);
         Assert.Equal(expectedRemoved, removed.Count);
     }
 
-    [Fact]
-    public void Rules_never_leave_broken_punctuation_or_lose_the_notam_split()
+    [Theory]
+    [MemberData(nameof(Captures.Files), MemberType = typeof(Captures))]
+    public void On_every_capture_the_rules_only_remove_sentences_never_edit_them(string capture)
     {
-        foreach (var e in Entries)
+        var (removed, added) = Diff(capture, BuiltInRules.PatternsFor());
+        removed.ForEach(s => output.WriteLine("- " + s));
+        Assert.Empty(added);
+    }
+
+    [Theory]
+    [MemberData(nameof(Captures.Files), MemberType = typeof(Captures))]
+    public void Rules_never_leave_broken_punctuation_or_move_text_across_the_notam_split(string capture)
+    {
+        var entries = Captures.Load(capture);
+        var now = Captures.NowFor(entries);
+        foreach (var e in entries)
         {
-            var before = DatisFormatter.Format(Station(e), Entries, Now);
-            var after = DatisFormatter.Format(Station(e), Entries, Now, BuiltInRules.PatternsFor());
+            var before = DatisFormatter.Format(Captures.Station(e), entries, now);
+            var after = DatisFormatter.Format(Captures.Station(e), entries, now, BuiltInRules.PatternsFor());
             if (!before.IsAvailable) continue;
             var label = $"{e.Airport}/{e.Type}";
             Assert.DoesNotContain("....", after.AirportConditions + after.Notams);
-            Assert.False(after.AirportConditions.Contains("NOTAMS..."), $"{label}: split marker left in conditions");
-            // A rule may empty the NOTAM section, but must not turn NOTAMs into conditions or vice versa.
-            Assert.True(before.Notams.Length > 0 || after.Notams.Length == 0, $"{label}: NOTAMs appeared from nowhere");
+            // A rule only takes sentences out; each field keeps its own, so nothing crosses the split either way.
+            Assert.True(Sentences(after.AirportConditions).All(Sentences(before.AirportConditions).Contains),
+                $"{label}: Airport Conditions gained text: {after.AirportConditions}");
+            Assert.True(Sentences(after.Notams).All(Sentences(before.Notams).Contains),
+                $"{label}: NOTAMs gained text: {after.Notams}");
         }
     }
 }

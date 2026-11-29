@@ -1118,7 +1118,7 @@ public class SyncEngineTests
 
         r.Engine.Start();
         await WaitIdle(r); // initial pass and its snapshot are done; the first refresh is ~300 ms away
-        r.Vatis.Edit("KSFO", s => s.Conditions = s.Conditions.Replace("TWY B CLSD. ", ""));
+        r.Vatis.Edit("KSFO", s => s.Conditions = s.Conditions.Replace(" TWY B CLSD.", ""));
         await WaitFor(() => r.Vatis.Configures("KSFO").Count >= 3, "first refresh");
         await r.Engine.StopAsync();
 
@@ -1139,7 +1139,7 @@ public class SyncEngineTests
         r.Engine.Start();
         await WaitIdle(r);
         Assert.Contains("@TB", r.Vatis.StateOf("KSFO").Conditions); // the text was written with the variable
-        r.Vatis.Edit("KSFO", s => s.Conditions = s.Conditions.Replace("@TB. ", "")); // user deletes the whole "@TB." word
+        r.Vatis.Edit("KSFO", s => s.Conditions = s.Conditions.Replace(" @TB.", "")); // user deletes the whole "@TB." word
         await WaitFor(() => r.Vatis.Configures("KSFO").Count >= 3, "first refresh");
         await r.Engine.StopAsync();
 

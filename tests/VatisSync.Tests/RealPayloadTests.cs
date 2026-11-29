@@ -83,8 +83,7 @@ public class RealPayloadTests
     [Fact]
     public void Phoenix_NOTICES_TO_AIRMEN_is_normalized_and_split()
     {
-        // Regression: upstream only recognized the singular "NOTICE TO AIRMEN.", so PHX's NOTAMs
-        // stayed inside Airport Conditions.
+        // PHX writes the plural "NOTICES TO AIRMEN."; missing it would leave the NOTAMs inside Airport Conditions.
         var r = DatisFormatter.Format("KPHX", Entries, Now);
         Assert.DoesNotContain("NOTICES TO AIRMEN", r.AirportConditions);
         Assert.EndsWith("DEPARTING RWY 7L.", r.AirportConditions.Trim());

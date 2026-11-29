@@ -4,8 +4,7 @@ namespace VatisSync.Core;
 
 /// <summary>
 /// Notices text the user deleted by hand in vATIS, so later refreshes don't put it back.
-/// The original script diffed character by character with difflib; this diffs by word, which avoids
-/// fragments like "ILS " being treated as a deletion rule.
+/// It compares by word, not by character, so a fragment like "ILS " is never taken for a deletion.
 /// </summary>
 public static class DeletionTracker
 {

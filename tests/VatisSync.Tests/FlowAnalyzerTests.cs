@@ -69,14 +69,12 @@ public class FlowAnalyzerTests
     public void Detects_flow_changes(string current, string updated, bool changed) =>
         Assert.Equal(changed, FlowAnalyzer.FlowChanged(current, updated));
 
-    [Fact]
-    public void Every_real_atis_in_the_capture_yields_a_flow()
+    [Theory]
+    [MemberData(nameof(Captures.Files), MemberType = typeof(Captures))]
+    public void Every_real_atis_in_the_capture_yields_a_flow(string capture)
     {
-        var entries = System.Text.Json.JsonSerializer.Deserialize<List<DatisEntry>>(
-            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "atis-info-all-2026-11-07.json")),
-            new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
-        var now = entries.Select(e => DateTimeOffset.Parse(e.UpdatedAt![..26], null,
-            System.Globalization.DateTimeStyles.AssumeUniversal)).Max().AddMinutes(1);
+        var entries = Captures.Load(capture);
+        var now = Captures.NowFor(entries);
 
         var empty = new List<string>();
         var total = 0;
