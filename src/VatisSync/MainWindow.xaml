@@ -644,6 +644,21 @@
                                                     <TextBlock Text="{Binding Summary.Warning}" TextWrapping="Wrap" Foreground="{DynamicResource TextStrong}"/>
                                                 </Border>
 
+                                                <!-- A setting of this airport that cannot be used, such as a frequency outside the airband -->
+                                                <Border Background="{DynamicResource ErrorWash}" BorderBrush="{DynamicResource ErrorMark}" BorderThickness="1" CornerRadius="4" Padding="10,6" Margin="0,0,0,8">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Summary.SettingsProblem}" Value="">
+                                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock Text="{Binding Summary.SettingsProblem}" TextWrapping="Wrap" Foreground="{DynamicResource TextStrong}"/>
+                                                </Border>
+
                                                 <TextBlock Text="{Binding Summary.Message}" Margin="0,4,0,8">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">

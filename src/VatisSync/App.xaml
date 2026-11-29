@@ -543,10 +543,28 @@
                           SelectedValue="{Binding Mode}"/>
                 <TextBox Grid.Column="2" VerticalAlignment="Top" Margin="8,0,0,0"
                          Text="{Binding Frequency, UpdateSourceTrigger=LostFocus}"
-                         Visibility="{Binding IsOverride, Converter={StaticResource BoolToVisibility}}"/>
+                         Visibility="{Binding IsOverride, Converter={StaticResource BoolToVisibility}}">
+                    <!-- Marked while the frequency cannot be used, so the box points at the note below it -->
+                    <TextBox.Style>
+                        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasFrequencyProblem}" Value="True">
+                                    <Setter Property="BorderBrush" Value="{DynamicResource ErrorMark}"/>
+                                    <Setter Property="BorderThickness" Value="2"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBox.Style>
+                </TextBox>
                 <!-- A problem with the typed frequency, under the row so it never squeezes the controls -->
-                <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Margin="0,4,0,0" Foreground="{DynamicResource WarningText}"
-                           Text="{Binding FrequencyProblem}" Style="{StaticResource Hint}"/>
+                <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Margin="0,4,0,0"
+                           Text="{Binding FrequencyProblem}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                            <Setter Property="Foreground" Value="{DynamicResource ErrorText}"/>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
             </Grid>
         </DataTemplate>
 

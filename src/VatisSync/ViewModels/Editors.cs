@@ -39,19 +39,19 @@ public sealed partial class FrequencyRoleSetting : ObservableObject
     public string Example { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOverride), nameof(FrequencyProblem))]
+    [NotifyPropertyChangedFor(nameof(IsOverride), nameof(FrequencyProblem), nameof(HasFrequencyProblem))]
     private FrequencyMode _mode;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(FrequencyProblem))]
+    [NotifyPropertyChangedFor(nameof(FrequencyProblem), nameof(HasFrequencyProblem))]
     private string _frequency;
 
     public bool IsOverride => Mode == FrequencyMode.Override;
 
     /// <summary>Shown beside the box while the frequency is missing or not a valid one (such as 121.900).</summary>
-    public string FrequencyProblem => IsOverride && !FrequencyDetector.IsValidFrequency(Frequency?.Trim())
-        ? "Type a frequency such as 121.900. Until then the real text is kept."
-        : "";
+    public string FrequencyProblem => IsOverride ? FrequencyDetector.Problem(Frequency) ?? "" : "";
+
+    public bool HasFrequencyProblem => FrequencyProblem.Length > 0;
 
     public FrequencySetting ToSetting() => new(Mode, Mode == FrequencyMode.Override ? Frequency.Trim() : null);
 
@@ -127,4 +127,7 @@ public sealed class FrequencySetEditor
 
     public Dictionary<FrequencyRole, FrequencySetting> ToDictionary() =>
         Rows.Where(r => r.Mode != FrequencyMode.Off).ToDictionary(r => r.Role, r => r.ToSetting());
+
+    /// <summary>The position's name as the settings show it, such as "Ground".</summary>
+    public static string NameOf(FrequencyRole role) => Roles.First(r => r.Role == role).Name;
 }

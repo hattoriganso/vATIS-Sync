@@ -48,6 +48,13 @@ public static class Msg
     public static readonly MessageKey SummaryStatusReady = new("summary.status-ready");
     public static readonly MessageKey SummaryNote = new("summary.note");
     public static readonly MessageKey SummaryNothing = new("summary.nothing");
+    public static readonly MessageKey SummaryFrequencyIgnored = new("summary.frequency-ignored", "position", "problem");
+    public static readonly MessageKey SummaryFrequencyIgnoredDefaults = new("summary.frequency-ignored-defaults", "position", "problem");
+
+    // Under a frequency box set to "Replace with" when what was typed cannot be used
+    public static readonly MessageKey FrequencyMissing = new("frequency.missing");
+    public static readonly MessageKey FrequencyNotAFrequency = new("frequency.not-a-frequency", "value");
+    public static readonly MessageKey FrequencyOutOfBand = new("frequency.out-of-band", "value");
 
     // The status word under each airport in the list
     public static readonly MessageKey AirportReady = new("airport.ready");

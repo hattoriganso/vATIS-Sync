@@ -122,6 +122,15 @@
   // Shown for a section that has no text.
   "summary.nothing": "(nothing)",
 
+  // Red note when a "Replace with" frequency cannot be used.   {position} e.g. "Ground", {problem} one of the frequency.* texts
+  "summary.frequency-ignored": "The {position} frequency is not replaced. {problem} Fix it on this airport's Settings tab.",
+  "summary.frequency-ignored-defaults": "The {position} frequency is not replaced. {problem} Fix it under Settings (the gear), Rules tab.",
+
+  // Under a frequency box set to "Replace with".   {value} is what was typed
+  "frequency.missing": "Type the frequency to put in, such as 121.900. Until then the real text is kept.",
+  "frequency.not-a-frequency": "\"{value}\" is not a frequency. Type one such as 121.900. Until then the real text is kept.",
+  "frequency.out-of-band": "{value} is outside the airband (118.000 to 136.990), so the real text is kept.",
+
   // ---------------------------------------------------------------------------------------------------------------
   // Syncing D-ATIS into vATIS (status line at the top, Log, and the bar when something goes wrong)
   // ---------------------------------------------------------------------------------------------------------------

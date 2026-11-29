@@ -194,6 +194,25 @@ public class FrequencyDetectorTests(ITestOutputHelper output)
     [InlineData("117.95", false)] [InlineData("137.0", false)] [InlineData("121,9", false)] [InlineData(null, false)]
     public void Frequency_validation(string? value, bool valid) => Assert.Equal(valid, FrequencyDetector.IsValidFrequency(value));
 
+    [Theory]
+    [InlineData("121.9", null)]
+    [InlineData(" 127.4 ", null)]
+    [InlineData("", "frequency.missing")]
+    [InlineData(null, "frequency.missing")]
+    [InlineData("111.1", "frequency.out-of-band")]
+    [InlineData("137.0", "frequency.out-of-band")]
+    [InlineData("121", "frequency.not-a-frequency")]
+    [InlineData("121,9", "frequency.not-a-frequency")]
+    [InlineData("121.9005", "frequency.not-a-frequency")]
+    [InlineData("abc", "frequency.not-a-frequency")]
+    public void Problem_says_why_a_frequency_cannot_be_used(string? value, string? expectedKey)
+    {
+        var problem = FrequencyDetector.Problem(value);
+        if (expectedKey is null) { Assert.Null(problem); return; }
+        var key = new[] { Msg.FrequencyMissing, Msg.FrequencyOutOfBand, Msg.FrequencyNotAFrequency }.Single(k => k.Id == expectedKey);
+        Assert.Equal(Messages.Get(key, new { value = value?.Trim() }), problem);
+    }
+
     // ---- through the formatter, on the real capture ----
 
     private static readonly List<DatisEntry> Entries = JsonSerializer.Deserialize<List<DatisEntry>>(

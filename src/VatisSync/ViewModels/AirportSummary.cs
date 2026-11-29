@@ -58,12 +58,27 @@ public sealed partial class AirportSummary : ObservableObject
         Func<IReadOnlyList<string>> stationKeys,
         Func<AirportRules> rules,
         Func<IReadOnlyList<string>, AirportRules, bool, CancellationToken, Task<PreviewResult>> build,
-        Func<DateTimeOffset>? now = null)
+        Func<DateTimeOffset>? now = null,
+        Func<(bool FromDefaults, IReadOnlyDictionary<FrequencyRole, FrequencySetting> Settings)>? typedFrequencies = null)
     {
         _stationKeys = stationKeys;
         _rules = rules;
         _build = build;
         _now = now ?? (() => DateTimeOffset.UtcNow);
+        _typedFrequencies = typedFrequencies ?? (() => (false, new Dictionary<FrequencyRole, FrequencySetting>()));
+    }
+
+    // The frequencies as typed, before unusable ones are dropped, and whether they are the defaults.
+    private readonly Func<(bool FromDefaults, IReadOnlyDictionary<FrequencyRole, FrequencySetting> Settings)> _typedFrequencies;
+
+    /// <summary>One line per "Replace with" frequency that cannot be used, so the airport's page says why nothing was replaced.</summary>
+    private IEnumerable<string> FrequencyWarnings()
+    {
+        var (fromDefaults, settings) = _typedFrequencies();
+        var key = fromDefaults ? Msg.SummaryFrequencyIgnoredDefaults : Msg.SummaryFrequencyIgnored;
+        foreach (var (role, setting) in settings.OrderBy(f => f.Key))
+            if (setting.Mode == FrequencyMode.Override && FrequencyDetector.Problem(setting.Frequency) is { } problem)
+                yield return Messages.Get(key, new { position = FrequencySetEditor.NameOf(role), problem });
     }
 
     public ObservableCollection<StationSummary> Stations { get; } = [];
@@ -75,6 +90,9 @@ public sealed partial class AirportSummary : ObservableObject
 
     /// <summary>A yellow note: the real-world data could not be downloaded.</summary>
     [ObservableProperty] private string _warning = "";
+
+    /// <summary>A red note: one of this airport's settings cannot be used (a frequency outside the airband).</summary>
+    [ObservableProperty] private string _settingsProblem = "";
 
     [ObservableProperty] private bool _showChanges;
 
@@ -147,6 +165,7 @@ public sealed partial class AirportSummary : ObservableObject
             Warning = result.FetchProblem is null ? ""
                 : Messages.Get(result.Stations.Any(s => s.Available) ? Msg.SummaryFetchFailedCached : Msg.SummaryFetchFailed,
                     new { reason = result.FetchProblem });
+            SettingsProblem = string.Join(Environment.NewLine, FrequencyWarnings());
             _dirty = false;
             _builtAt = now;
         }

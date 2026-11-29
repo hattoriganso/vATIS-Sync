@@ -69,7 +69,8 @@ public sealed partial class AirportViewModel : ObservableObject
 
         Summary = new AirportSummary(
             () => StationKeys, EffectiveRules,
-            previewBuilder ?? ((_, _, _, _) => Task.FromResult(new PreviewResult([], null, false, default))));
+            previewBuilder ?? ((_, _, _, _) => Task.FromResult(new PreviewResult([], null, false, default))),
+            typedFrequencies: () => (UseDefaultFrequencies, UseDefaultFrequencies ? _defaultFrequencies() : Frequencies.ToDictionary()));
     }
 
     /// <summary>The Summary tab: the D-ATIS text, how it differs from the real one, and where each station stands.</summary>

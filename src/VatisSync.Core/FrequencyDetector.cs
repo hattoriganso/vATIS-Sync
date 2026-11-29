@@ -168,6 +168,18 @@ public static class FrequencyDetector
         value is not null && Regex.IsMatch(value, @"^1[0-3]\d\.\d{1,3}$", RegexOptions.CultureInvariant) &&
         InBand(double.Parse(value, CultureInfo.InvariantCulture));
 
+    /// <summary>Why <paramref name="value"/> cannot be used as an override frequency, for the user; null when it can.</summary>
+    public static string? Problem(string? value)
+    {
+        var v = value?.Trim() ?? "";
+        if (v.Length == 0) return Messages.Get(Msg.FrequencyMissing);
+        if (IsValidFrequency(v)) return null;
+        return double.TryParse(v, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var mhz) &&
+               v.Contains('.') && (v.Length - v.IndexOf('.') - 1) is >= 1 and <= 3 && !InBand(mhz)
+            ? Messages.Get(Msg.FrequencyOutOfBand, new { value = v })
+            : Messages.Get(Msg.FrequencyNotAFrequency, new { value = v });
+    }
+
     /// <summary>A setting with an invalid override frequency counts as Off: better to keep real text than write nonsense.</summary>
     public static FrequencySetting Usable(FrequencySetting setting) =>
         setting.Mode == FrequencyMode.Override && !IsValidFrequency(setting.Frequency?.Trim())
