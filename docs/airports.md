@@ -41,18 +41,22 @@ The **Overview** tile at the top shows the overall status, your stations and the
 
 | Word | Meaning |
 |---|---|
-| **Ready** | In the profile, but nothing has been written into vATIS yet (the sync is not running, or has not reached it). |
-| **Synced** | The real-world D-ATIS text has been written into its vATIS station, but the ATIS is not connected. A station with no real-world data to write does not count. |
-| **Connected** | At least one of its stations is connected, so the ATIS is live. |
+| **Not started** | In the profile, but the sync has not written anything into vATIS for it yet. |
+| **Offline** | The real-world D-ATIS text has been written into its vATIS station, but the ATIS is not connected. |
+| **Live** | At least one of its stations is connected with the real-world text, so the ATIS is on the air. |
+| **No D-ATIS available** | There is no current real-world D-ATIS to put in it. In amber when one of its stations is connected (the ATIS is live without it); in grey when none is, since nothing needs doing. |
+| **Disregarded** | You disregarded a change, so vATIS differs from the real-world ATIS. Shown in amber until the two agree again (see [Approving changes](approval.md#when-vatis-no-longer-matches)). The airport's page has a **Resync** button for it. |
 | **Needs review** | A runway change is waiting for your decision, so nothing has been written for this airport yet. Shown in amber over every other word (see [How you are told](approval.md#how-you-are-told)). |
-| **Desynced** | You disregarded a change, so vATIS differs from the real-world ATIS. Shown in amber in place of Connected or Synced until the two agree again (see [Approving changes](approval.md#when-vatis-no-longer-matches)). The airport's page has a **Resync** button for it. |
-| **No D-ATIS** | One of its stations is connected, but there is no current real-world D-ATIS to put in it. Shown in amber in place of Connected. |
-| **Stale** | It was in the list, but a later read of the profile did not include it. It stays listed, in amber, for the rest of the session so you notice. Its settings are kept and nothing is synced for it. If vATIS reports it again, it goes back to normal. |
+| **Not in profile** | It was in the list, but a later read of the profile did not include it. It stays listed, in amber, for the rest of the session so you notice. Its settings are kept and nothing is synced for it. If vATIS reports it again, it goes back to normal. |
+
+When an airport's stations differ, it shows the one that matters most: Needs review, then Disregarded, then a live
+station with no D-ATIS available, then Live, Offline, an offline station with no D-ATIS available, and Not started.
 
 The dot beside each airport is filled when one of its stations is connected and a ring when none is. It is green,
-and turns amber for **Needs review**, **Desynced** and **No D-ATIS**: the ATIS is live, but it is not what the real world says.
+and turns amber for **Needs review**, **Disregarded** and a live **No D-ATIS available**: the ATIS is live, but it is not
+what the real world says.
 
-An empty profile (no station with a D-ATIS preset) marks every listed airport stale and shows a warning.
+An empty profile (no station with a D-ATIS preset) marks every listed airport **Not in profile** and shows a warning.
 
 Here KPHX needs review: its word and its dot are amber, and so is its row under **Your stations**.
 
@@ -67,7 +71,7 @@ rest of the session.
 
 One card for each station of the airport. A card shows:
 
-- where the station stands (ready, synced or connected),
+- where the station stands, in the same words as the airport list (for example `Live: on the network with the real-world text.`),
 - which information letter this is and how long ago it was issued, for example `Information P, issued 12 minutes ago.`,
 - the **Airport conditions** and **NOTAMs** text, as it would be written into vATIS.
 

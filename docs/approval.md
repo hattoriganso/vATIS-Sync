@@ -135,9 +135,9 @@ So:
 
 Disregarding a change means vATIS now differs from the real-world ATIS, and you should never be unaware of that.
 
-- **Desynced.** The airport's status word in the list (it is shown for the airport, never for one station) turns amber and reads **Desynced**, in place of Connected or
-  Synced, for as long as a change you disregarded is still waiting. The dot beside it turns amber too, and on the
-  Overview the D-ATIS column of each of its stations reads **Desynced**. It goes away by itself when vATIS and the
+- **Disregarded.** The airport's status word in the list turns amber and reads **Disregarded**, in place of Live or
+  Offline, for as long as a change you disregarded is still waiting. The dot beside it turns amber too, and on the
+  Overview the D-ATIS column of each of its stations reads **Disregarded**. It goes away by itself when vATIS and the
   real-world ATIS agree again, when you press **Apply** the next time you are asked, or when you stop the sync.
 - **The Log.** For an airport disregarded for the session, each new change that would have asked is written to the Log
   once, as `KPHX: change not applied, vATIS now differs from the real-world ATIS. Runways 26 → 8.`, in amber. The same text does
@@ -145,9 +145,9 @@ Disregarding a change means vATIS now differs from the real-world ATIS, and you 
 
 ## Resync
 
-On the page of a Desynced airport, an amber banner explains why and offers **Resync**.
+On the page of a Disregarded airport, an amber banner explains why and offers **Resync**.
 
-![The page of a Desynced airport, with the Resync banner](images/airport-desynced.png)
+![The page of a Disregarded airport, with the Resync banner](images/airport-desynced.png)
 
 - **What it does.** It takes back your Disregard for that airport (including *Disregard for this session*) and checks
   the real-world ATIS straight away, without waiting for the next refresh.
