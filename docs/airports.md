@@ -151,7 +151,8 @@ Editing by hand:
   not kept when it does.
 - Keys that are missing mean "follow the defaults". Keys the app does not know are ignored, and so are positions or modes
   it does not recognize.
-- A frequency must be written like `121.900`, between 118.000 and 136.999. An invalid one is treated as if the position
-  were set to keep the real text.
+- A frequency must be an 8.33 kHz channel between 118.000 and 136.990, written like `121.900` or `121.905`. Trailing
+  zeros are optional, so `125.5` is 125.500, and two decimals may stand for a 25 kHz channel, so `121.72` is 121.725.
+  An invalid one is treated as if the position were set to keep the real text.
 - If a file cannot be read (it is not valid TOML), the app sets it aside as `KSFO.toml.broken`, warns you, and uses the
   default settings for that airport. What you wrote is not overwritten.
