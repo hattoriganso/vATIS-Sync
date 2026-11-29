@@ -19,6 +19,7 @@ public partial class App : Application
     private MainWindow? _window;
     private MainViewModel? _vm;
     private ReviewPrompt? _prompt;
+    private bool _exiting;
     private readonly ErrorLog _errorLog = new();
     private readonly ActivityLog _activity = new();
 
@@ -74,6 +75,7 @@ public partial class App : Application
                 _tray?.ShowNotification("vATIS-Sync is still running",
                     "It stays in the tray so syncing continues. Right-click the icon and choose Exit to quit.");
         };
+        _window.ExitRequested += async () => await ExitAppAsync();
 
         if (!_vm.ShouldStartHidden) _window.Show();
         _vm.StartIfConfigured();
@@ -129,6 +131,8 @@ public partial class App : Application
 
     private async Task ExitAppAsync()
     {
+        if (_exiting) return; // a second close or Exit while stopping
+        _exiting = true;
         if (_vm is not null)
         {
             await _vm.StopDiscoveryAsync();

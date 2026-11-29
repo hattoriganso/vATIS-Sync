@@ -19,6 +19,9 @@ public partial class MainWindow : Window
     /// <summary>Raised when closing the window only hid it (the app keeps running in the tray).</summary>
     public event Action? HiddenToTray;
 
+    /// <summary>Raised when the window is closed with close-to-tray off: the app should stop syncing and exit.</summary>
+    public event Action? ExitRequested;
+
     public MainWindow(MainViewModel vm)
     {
         InitializeComponent();
@@ -60,11 +63,16 @@ public partial class MainWindow : Window
 
     protected override void OnClosing(CancelEventArgs e)
     {
-        if (!AllowClose && _vm.CloseToTray)
+        if (!AllowClose)
         {
+            // The window stays open either way: it hides to the tray, or the app stops cleanly and then closes it.
             e.Cancel = true;
-            Hide();
-            HiddenToTray?.Invoke();
+            if (_vm.CloseToTray)
+            {
+                Hide();
+                HiddenToTray?.Invoke();
+            }
+            else ExitRequested?.Invoke();
         }
         base.OnClosing(e);
     }
