@@ -170,12 +170,13 @@ public sealed class ProfileDiscovery(
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var wait = Task.Delay(delay, cts.Token);
         var press = _retry.WaitAsync(cts.Token);
-        var first = await Task.WhenAny(wait, press).ConfigureAwait(false);
+        await Task.WhenAny(wait, press).ConfigureAwait(false);
         cts.Cancel();
         try { await Task.WhenAll(wait, press).ConfigureAwait(false); }
         catch (OperationCanceledException) { }
         ct.ThrowIfCancellationRequested();
-        return first == press && press.IsCompletedSuccessfully;
+        // A press that lands as a tick ends finishes alongside it, and is consumed all the same: it still counts.
+        return press.IsCompletedSuccessfully;
     }
 
     private void Set(DiscoveryState state)
