@@ -265,7 +265,6 @@ public sealed class SyncEngine(
                  $"conditions {(state.AirportConditions.Trim() == text.AirportConditions.Trim() ? "identical" : "differ")}");
 
             // A live ATIS is never replaced by "not available": it keeps what it has until real text arrives.
-            // A live ATIS is never replaced by "not available": it keeps what it has until real text arrives.
             if ((connectedOnly || (ask && state.IsConnected)) && !text.IsAvailable)
             {
                 Record(s.Key, state.IsConnected, false);
@@ -528,7 +527,6 @@ public sealed class SyncEngine(
         return list;
     }
 
-    /// <summary>Nothing disregarded carries over once the sync stops: the next start asks afresh.</summary>
     /// <summary>Withdraws the question about an airport, if one is waiting.</summary>
     private void CancelReview(string key)
     {
@@ -549,6 +547,7 @@ public sealed class SyncEngine(
         _wake.TrySetResult();
     }
 
+    /// <summary>Nothing disregarded carries over once the sync stops: the next start asks afresh.</summary>
     private void ClearPending()
     {
         CancelReviews();
