@@ -78,7 +78,9 @@ labels are sentence case; no all-caps labels.
 
 ## Words
 
-All on-screen text lives in `src/VatisSync.Core/Messages/messages.json`, apart from fixed labels in the XAML.
+All on-screen text lives in one file, `src/VatisSync.Core/Messages/Messages.resx`: messages, labels, buttons, hints,
+tooltips and screen-reader names. The XAML names a text with `{t:Text key}`, and a test fails if a label is written
+straight into the XAML.
 
 - Short and plain. Say what happened, then what happens next or what to do: "Couldn't get a fresh real-world D-ATIS
   ({reason}). Showing the last copy."

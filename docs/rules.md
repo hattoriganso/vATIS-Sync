@@ -35,8 +35,10 @@ removed words are struck through and words that were put in are highlighted. See
 ## Built-in rules
 
 Built-in rules apply to every airport. They are defined in
-[`src/VatisSync.Core/Rules/builtin-rules.json`](../src/VatisSync.Core/Rules/builtin-rules.json) with an id, a name,
-a description and one or more patterns. Each one can be switched off. The switches for all airports are in the Settings
+[`src/VatisSync.Core/Rules/builtin-rules.xml`](../src/VatisSync.Core/Rules/builtin-rules.xml) with an id and one or
+more patterns; the name and description shown in Settings are in
+[`Messages.resx`](../src/VatisSync.Core/Messages/Messages.resx) with the rest of the app's text. Each one can be
+switched off. The switches for all airports are in the Settings
 window (the gear icon), under *Default rules for all airports*. An airport can have its own set instead, on the
 **Settings** tab of its page. See [Settings for one airport](airports.md#settings-for-one-airport).
 
@@ -127,27 +129,29 @@ Limits: only the exact phrase `TFR IN EFFECT` is matched. Other TFR wording is l
 
 Not to be confused with an airport's own *settings* (which built-in rules and frequency modes it uses, kept in the
 [Airports folder](airports.md#the-airports-folder)). This section is about your own text replacements for a single
-airport, which live in a JSON file at:
+airport, which live in a [TOML](https://toml.io) file, the same format as the Airports folder:
 
 ```
-%APPDATA%\VatisSync\replacements.json
+%APPDATA%\VatisSync\replacements.toml
 ```
 
-```json
-{
-  "replacements": {
-    "KSFO": {
-      "CLSD": "CLOSED",
-      "CTC GC FOR PUSH": ""
-    }
-  }
-}
+**Open my rules file** in Settings creates it the first time, with a short explanation and an example to uncomment.
+
+```toml
+# Rules for San Francisco
+[KSFO]
+'CLSD' = 'CLOSED'
+'CTC GC FOR PUSH' = ''
+'(?<!TWY )\bB CLSD\b' = ''   # single quotes: the pattern is taken exactly as written
 ```
 
-- Keys are regular expressions. Values are what to put in their place. An empty value removes the match.
+- One table per airport (`[KSFO]`), one rule per line. On the left a regular expression, on the right what to put in
+  its place. An empty value removes the match.
 - Rules run in the order written.
+- Write patterns in single quotes: a backslash then needs no escaping, so `\b` is written `\b`. A pattern that
+  itself contains a single quote goes in double quotes instead, where each backslash is doubled (`"\\b"`).
 - In a replacement, `\1` refers to the first capture group. `%r` is removed, for compatibility with old rule files.
-- Comments (`//`) and trailing commas are allowed.
+- Lines starting with `#` are comments. A pattern written twice keeps the last replacement.
 - The file is re-read when it changes, so no restart is needed. If it is invalid, the last good copy is kept and a
   warning names the file.
 - A pattern that does not compile is skipped, and one that takes more than a second is abandoned.
