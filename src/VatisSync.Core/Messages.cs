@@ -55,6 +55,7 @@ public static class Msg
     public static readonly MessageKey FrequencyMissing = new("frequency.missing");
     public static readonly MessageKey FrequencyNotAFrequency = new("frequency.not-a-frequency", "value");
     public static readonly MessageKey FrequencyOutOfBand = new("frequency.out-of-band", "value");
+    public static readonly MessageKey FrequencyNotAChannel = new("frequency.not-a-channel", "value");
 
     // The status word under each airport in the list
     public static readonly MessageKey AirportReady = new("airport.ready");

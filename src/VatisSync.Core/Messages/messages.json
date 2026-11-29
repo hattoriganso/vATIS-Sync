@@ -124,6 +124,7 @@
   "frequency.missing": "Type the frequency to put in, such as 121.900. Until then the real text is kept.",
   "frequency.not-a-frequency": "\"{value}\" is not a frequency. Type one such as 121.900. Until then the real text is kept.",
   "frequency.out-of-band": "{value} is outside the airband (118.000 to 136.990), so the real text is kept.",
+  "frequency.not-a-channel": "{value} is not a channel with 8.33 kHz spacing, such as 121.900 or 121.905, so the real text is kept.",
 
   // Syncing D-ATIS into vATIS (status line at the top, Log, and the bar when something goes wrong)
 

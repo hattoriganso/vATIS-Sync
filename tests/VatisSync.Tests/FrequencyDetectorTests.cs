@@ -192,6 +192,10 @@ public class FrequencyDetectorTests(ITestOutputHelper output)
     [Theory]
     [InlineData("121.9", true)] [InlineData("118.0", true)] [InlineData("136.975", true)]
     [InlineData("117.95", false)] [InlineData("137.0", false)] [InlineData("121,9", false)] [InlineData(null, false)]
+    [InlineData("136.990", true)] [InlineData("136.995", false)] [InlineData("136.999", false)]
+    [InlineData("125.5", true)] [InlineData("125.50", true)] [InlineData("118.025", true)] [InlineData("118.04", true)]
+    [InlineData("118.030", true)] [InlineData("118.035", true)] [InlineData("118.040", true)]
+    [InlineData("118.020", false)] [InlineData("118.045", false)] [InlineData("121.92", false)] [InlineData("121.901", false)]
     public void Frequency_validation(string? value, bool valid) =>
         Assert.Equal(valid, FrequencyDetector.Check(value) == FrequencyCheck.Ok);
 
@@ -202,6 +206,8 @@ public class FrequencyDetectorTests(ITestOutputHelper output)
     [InlineData(null, "frequency.missing")]
     [InlineData("111.1", "frequency.out-of-band")]
     [InlineData("137.0", "frequency.out-of-band")]
+    [InlineData("121.92", "frequency.not-a-channel")]
+    [InlineData("136.999", "frequency.not-a-channel")]
     [InlineData("121", "frequency.not-a-frequency")]
     [InlineData("121,9", "frequency.not-a-frequency")]
     [InlineData("121.9005", "frequency.not-a-frequency")]
@@ -210,7 +216,7 @@ public class FrequencyDetectorTests(ITestOutputHelper output)
     {
         var problem = FrequencyCheckText.Problem(value);
         if (expectedKey is null) { Assert.Null(problem); return; }
-        var key = new[] { Msg.FrequencyMissing, Msg.FrequencyOutOfBand, Msg.FrequencyNotAFrequency }.Single(k => k.Id == expectedKey);
+        var key = new[] { Msg.FrequencyMissing, Msg.FrequencyOutOfBand, Msg.FrequencyNotAFrequency, Msg.FrequencyNotAChannel }.Single(k => k.Id == expectedKey);
         Assert.Equal(Messages.Get(key, new { value = value?.Trim() }), problem);
     }
 

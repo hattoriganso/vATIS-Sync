@@ -169,13 +169,24 @@ public static class FrequencyDetector
         return sb.Append(text, pos, text.Length - pos).ToString();
     }
 
-    /// <summary>Whether a typed override frequency can be used ("118.0" to "136.999", up to three decimals), and if not, why.</summary>
+    /// <summary>
+    /// Whether a typed override frequency can be used, and if not, why: an 8.33 kHz channel from 118.000 to 136.990, with
+    /// trailing zeros optional ("125.5" is 125.500).
+    /// </summary>
     public static FrequencyCheck Check(string? value)
     {
         var v = value?.Trim() ?? "";
         if (v.Length == 0) return FrequencyCheck.Missing;
-        if (Typed.IsMatch(v) && InBand(Mhz(v))) return FrequencyCheck.Ok;
+        if (Typed.IsMatch(v) && InBand(Mhz(v))) return IsChannel(v) ? FrequencyCheck.Ok : FrequencyCheck.NotAChannel;
         return AnyDecimal.IsMatch(v) && !InBand(Mhz(v)) ? FrequencyCheck.OutOfBand : FrequencyCheck.NotAFrequency;
+    }
+
+    // Each 25 kHz block has four channel names, at .000, .005, .010 and .015 past the block's start (118.000, 118.005,
+    // 118.010, 118.015, then 118.025, ...). Names ending in 20, 45, 70 or 95, or not in steps of 5, are not channels.
+    private static bool IsChannel(string typed)
+    {
+        var khz = int.Parse(typed.Split('.')[1].PadRight(3, '0'), CultureInfo.InvariantCulture);
+        return khz % 25 is 0 or 5 or 10 or 15;
     }
 
     /// <summary>A setting with an invalid override frequency counts as Off: better to keep real text than write nonsense.</summary>

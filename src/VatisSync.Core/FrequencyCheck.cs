@@ -9,6 +9,9 @@ public enum FrequencyCheck
 
     /// <summary>A number with decimals, but outside the airband.</summary>
     OutOfBand,
+
+    /// <summary>In the airband, but not a channel with 8.33 kHz spacing (such as 121.920).</summary>
+    NotAChannel,
 }
 
 public static class FrequencyCheckText
@@ -22,6 +25,7 @@ public static class FrequencyCheckText
             FrequencyCheck.Ok => null,
             FrequencyCheck.Missing => Messages.Get(Msg.FrequencyMissing),
             FrequencyCheck.OutOfBand => Messages.Get(Msg.FrequencyOutOfBand, new { value = v }),
+            FrequencyCheck.NotAChannel => Messages.Get(Msg.FrequencyNotAChannel, new { value = v }),
             _ => Messages.Get(Msg.FrequencyNotAFrequency, new { value = v }),
         };
     }
