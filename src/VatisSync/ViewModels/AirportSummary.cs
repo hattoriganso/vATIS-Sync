@@ -142,8 +142,11 @@ public sealed partial class AirportSummary : ObservableObject
         var keys = _stationKeys();
         if (keys.Count == 0)
         {
+            ++_version; // a build still running for the old stations must not fill the page back in
+            IsLoading = false;
             Stations.Clear();
             Warning = "";
+            SettingsProblem = "";
             Message = Messages.Get(Msg.SummaryNoStations);
             _dirty = false;
             _builtAt = _now();
