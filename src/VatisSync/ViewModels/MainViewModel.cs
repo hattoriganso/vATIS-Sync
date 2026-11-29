@@ -20,7 +20,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     private readonly SettingsStore _store;
     private readonly Func<SyncOptions, SyncEngine> _engineFactory;
-    private readonly Action<bool> _applyTray;
     private readonly ProfileDiscovery _discovery;
     private readonly AirportFileStore _airportFiles;
     private readonly DatisPreviewBuilder _preview;
@@ -52,7 +51,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     public static IReadOnlyList<FrequencyModeChoice> FrequencyModeChoices => FrequencySetEditor.ModeChoices;
 
-    public MainViewModel(Func<SyncOptions, SyncEngine>? engineFactory = null, Action<bool>? applyTray = null,
+    public MainViewModel(Func<SyncOptions, SyncEngine>? engineFactory = null,
         IUpdateApprover? approver = null,
         Func<CancellationToken, Task<IReadOnlyList<VatisStation>>>? stationsSource = null,
         SettingsStore? store = null,
@@ -78,7 +77,6 @@ public sealed partial class MainViewModel : ObservableObject
         _discovery.StationsWithoutPreset += stations => OnUi(() =>
             AddLog(Messages.Get(Msg.DiscoveryNoPreset, new { count = stations.Count, stations = string.Join(", ", stations) }), LogKind.Warning));
         _engineFactory = engineFactory ?? (o => EngineFactory.Create(o, approver));
-        _applyTray = applyTray ?? (_ => { });
 
         _store.Warning += m => OnUi(() => { AddLog(m, LogKind.Warning); Notify("settings-file", NoticeKind.Warning, m); });
         EngineFactory.ReplacementStore.Warning += m => OnUi(() => { AddLog(m, LogKind.Warning); Notify("rules-file", NoticeKind.Warning, m); });
@@ -512,7 +510,6 @@ public sealed partial class MainViewModel : ObservableObject
         if (_loading) return;
         _settings = Current.Normalized();
         _store.Save(_settings);
-        _applyTray(CloseToTray);
 
         // Airports that follow the defaults show their effect in the summary, so every summary is out of date now.
         foreach (var airport in Airports) airport.Summary.MarkDirty();

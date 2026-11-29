@@ -53,7 +53,6 @@ public partial class App : Application
         // comparison window opens when the controller clicks Review.
         var reviews = new ReviewQueue();
         _vm = new MainViewModel(
-            applyTray: visible => { if (_tray is not null) _tray.Visibility = Visibility.Visible; },
             approver: reviews,
             activityLog: _activity);
         _prompt = new ReviewPrompt(reviews, () => _vm.ReviewSound, () => _vm.ReviewCorner, () => _vm.ReviewScreen, () => _vm.ReviewReminderMinutes);
