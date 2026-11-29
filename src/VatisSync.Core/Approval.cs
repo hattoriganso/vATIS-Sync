@@ -45,10 +45,9 @@ public enum ApprovalDecision
 }
 
 /// <summary>What a refresh would change on one connected station.</summary>
-/// <param name="Station">Station key, e.g. "KPHX" or "KATL_A".</param>
 /// <param name="FlowChanged">True when the runways or approaches differ.</param>
 public sealed record StationChange(
-    string Station,
+    StationKey Station,
     string CurrentConditions,
     string NewConditions,
     bool FlowChanged,

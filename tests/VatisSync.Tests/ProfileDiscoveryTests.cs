@@ -209,14 +209,14 @@ public class ProfileDiscoveryTests
                 ? [Station("KSFO"), new VatisStation("id-new", "KJFK", "Combined", [])]
                 : [Station("KSFO"), Station("KJFK")]); // the user added the preset
         }, Delay, Tick);
-        var skipped = new ConcurrentQueue<IReadOnlyList<string>>();
+        var skipped = new ConcurrentQueue<IReadOnlyList<StationKey>>();
         var found = new ConcurrentQueue<IReadOnlyList<string>>();
         d.StationsWithoutPreset += skipped.Enqueue;
         d.AirportsFound += found.Enqueue;
 
         d.Start();
         await WaitFor(() => found.Count == 1, "the first read");
-        Assert.Equal(["KJFK"], skipped.Single());
+        Assert.Equal([K("KJFK")], skipped.Single());
         Assert.Equal(["KSFO"], found.Single()); // KJFK is not offered as an airport
 
         d.RetryNow();

@@ -34,7 +34,7 @@ public class SyncEngineTests
             lock (_l) { Stations.Add(s); _states[s.Id] = new StationState { Status = status }; }
         }
 
-        public string IdOf(string key) => Stations.Single(s => s.Key == key).Id;
+        public string IdOf(string key) => Stations.Single(s => s.Key == K(key)).Id;
         public void Edit(string key, Action<StationState> change) { lock (_l) change(_states[IdOf(key)]); }
         public StationState StateOf(string key) { lock (_l) return _states[IdOf(key)]; }
         public List<ConfigureCall> Configures(string key) { lock (_l) return _configures.Where(c => c.Id == IdOf(key)).ToList(); }
@@ -62,12 +62,12 @@ public class SyncEngineTests
             }
         }
 
-        public Task<IReadOnlyList<KeyValuePair<string, string>>> GetContractionsAsync(string stationKey, CancellationToken ct = default)
+        public Task<IReadOnlyList<KeyValuePair<string, string>>> GetContractionsAsync(StationKey station, CancellationToken ct = default)
         {
             Check();
             lock (_l)
                 return Task.FromResult<IReadOnlyList<KeyValuePair<string, string>>>(
-                    Contractions.TryGetValue(stationKey, out var c) ? [.. c] : []);
+                    Contractions.TryGetValue(station.ToString(), out var c) ? [.. c] : []);
         }
 
         public Task ConfigureAtisAsync(string id, string conditions, string notams, bool sync, CancellationToken ct = default)
@@ -85,14 +85,14 @@ public class SyncEngineTests
         public Task<bool> ConnectAtisAsync(string id, CancellationToken ct = default)
         {
             Check();
-            lock (_l) { _connects.Add(Stations.Single(s => s.Id == id).Key); _states[id].Status = "Connected"; }
+            lock (_l) { _connects.Add(Stations.Single(s => s.Id == id).Key.ToString()!); _states[id].Status = "Connected"; }
             return Task.FromResult(ReplyToConnect);
         }
 
         public Task DisconnectAtisAsync(string id, CancellationToken ct = default)
         {
             Check();
-            lock (_l) { _disconnects.Add(Stations.Single(s => s.Id == id).Key); _states[id].Status = "Disconnected"; }
+            lock (_l) { _disconnects.Add(Stations.Single(s => s.Id == id).Key.ToString()!); _states[id].Status = "Disconnected"; }
             return Task.CompletedTask;
         }
     }
@@ -225,7 +225,7 @@ public class SyncEngineTests
         WaitFor(() => r.Vatis.StateOf("KSFO_A").Conditions.Contains(text) && r.Vatis.StateOf("KSFO_D").Conditions.Contains(text),
             $"{text} to reach both stations");
 
-    private static bool Desynced(Rig r, string key) => r.Engine.Status.Stations.Single(s => s.Key == key).Desynced;
+    private static bool Desynced(Rig r, string key) => r.Engine.Status.Stations.Single(s => s.Key == K(key)).Desynced;
 
     private static Task WaitForText(Rig r, string text) =>
         WaitFor(() => r.Vatis.StateOf("KSFO").Conditions.Contains(text), $"{text} to reach vATIS");
@@ -259,7 +259,7 @@ public class SyncEngineTests
         Assert.Equal("KSFO", request.Airport);
         var change = Assert.Single(request.Changes);
         Assert.True(change.FlowChanged);
-        Assert.Equal("KSFO", change.Station);
+        Assert.Equal(K("KSFO"), change.Station);
         Assert.Contains("28R", change.CurrentFlow.Runways);
         Assert.Contains("10L", change.NewFlow.Runways);
         Assert.Contains("ILS RWY 28R", change.CurrentConditions);
@@ -338,7 +338,7 @@ public class SyncEngineTests
 
         var request = Assert.Single(approver.Requests);
         Assert.Equal("KSFO", request.Airport);
-        Assert.Equal(["KSFO_A", "KSFO_D"], request.Changes.Select(c => c.Station).Order());
+        Assert.Equal([K("KSFO_A"), K("KSFO_D")], request.Changes.Select(c => c.Station).Order());
     }
 
     [Fact]
@@ -374,7 +374,7 @@ public class SyncEngineTests
         await r.Engine.StopAsync();
 
         var request = Assert.Single(approver.Requests);
-        Assert.Equal(["KSFO_A", "KSFO_D"], request.Changes.Select(c => c.Station)); // both are shown, since both are held
+        Assert.Equal([K("KSFO_A"), K("KSFO_D")], request.Changes.Select(c => c.Station)); // both are shown, since both are held
         Assert.True(request.Changes[0].FlowChanged);
         Assert.False(request.Changes[1].FlowChanged);
         Assert.Contains("TWY B CLSD", r.Vatis.StateOf("KSFO_D").Conditions); // and the airport is held as a whole
@@ -394,7 +394,7 @@ public class SyncEngineTests
         await Task.Delay(300);
         await r.Engine.StopAsync();
 
-        Assert.Equal(["KSFO_A", "KSFO_D"], Assert.Single(approver.Requests).Changes.Select(c => c.Station));
+        Assert.Equal([K("KSFO_A"), K("KSFO_D")], Assert.Single(approver.Requests).Changes.Select(c => c.Station));
         Assert.Contains("RWY 28L", r.Vatis.StateOf("KSFO_D").Conditions); // not connected, but not written either
     }
 
@@ -479,7 +479,7 @@ public class SyncEngineTests
         await WaitIdle(r);
     }
 
-    private static bool Awaiting(Rig r, string key) => r.Engine.Status.Stations.Single(s => s.Key == key).AwaitingReview;
+    private static bool Awaiting(Rig r, string key) => r.Engine.Status.Stations.Single(s => s.Key == K(key)).AwaitingReview;
 
     [Fact]
     public async Task An_airport_waiting_for_review_does_not_hold_up_the_others()
@@ -1161,10 +1161,10 @@ public class SyncEngineTests
         await r.Engine.StopAsync();
 
         Assert.Equal(SyncPhase.Idle, status.Phase);
-        Assert.Equal(["KOAK", "KSFO"], status.Stations.Select(s => s.Key));
-        Assert.True(status.Stations.Single(s => s.Key == "KSFO").Connected);
-        Assert.True(status.Stations.Single(s => s.Key == "KSFO").DatisAvailable);
-        Assert.False(status.Stations.Single(s => s.Key == "KOAK").DatisAvailable);
+        Assert.Equal([K("KOAK"), K("KSFO")], status.Stations.Select(s => s.Key));
+        Assert.True(status.Stations.Single(s => s.Key == K("KSFO")).Connected);
+        Assert.True(status.Stations.Single(s => s.Key == K("KSFO")).DatisAvailable);
+        Assert.False(status.Stations.Single(s => s.Key == K("KOAK")).DatisAvailable);
         Assert.Equal(Now, status.LastSync);
         Assert.Equal(Now + TimeSpan.FromMilliseconds(250), status.NextSync);
     }

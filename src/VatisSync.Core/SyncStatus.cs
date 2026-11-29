@@ -56,7 +56,7 @@ public enum SyncPhase
 }
 
 public sealed record StationStatus(
-    string Key,
+    StationKey Key,
     bool Connected,
     bool DatisAvailable,
     DateTimeOffset? LastConfiguredAt)

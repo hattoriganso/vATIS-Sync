@@ -36,7 +36,7 @@ public class RealPayloadTests
     [InlineData("KPHX")]
     public void Every_station_formats_without_header_weather_or_tail(string station)
     {
-        var r = DatisFormatter.Format(station, Entries, Now);
+        var r = DatisFormatter.Format(K(station), Entries, Now);
         Assert.True(r.IsAvailable, station);
         foreach (var field in new[] { r.AirportConditions, r.Notams })
         {
@@ -50,7 +50,7 @@ public class RealPayloadTests
     [Fact]
     public void Atlanta_departure_splits_at_existing_NOTAMS_marker()
     {
-        var r = DatisFormatter.Format("KATL_D", Entries, Now);
+        var r = DatisFormatter.Format(K("KATL_D"), Entries, Now);
         Assert.StartsWith("SIMUL DEPS, DEPG RWYS, 26L, 27R.", r.AirportConditions);
         Assert.EndsWith("GROUND CONTROL WILL ASSIGN RUNWAY WITH TAXI INSTRUCTIONS.", r.AirportConditions.Trim());
         Assert.StartsWith("TWY R10 CLSD.", r.Notams);
@@ -60,8 +60,8 @@ public class RealPayloadTests
     [Fact]
     public void Atlanta_arrival_and_departure_are_distinct()
     {
-        var a = DatisFormatter.Format("KATL_A", Entries, Now);
-        var d = DatisFormatter.Format("KATL_D", Entries, Now);
+        var a = DatisFormatter.Format(K("KATL_A"), Entries, Now);
+        var d = DatisFormatter.Format(K("KATL_D"), Entries, Now);
         Assert.StartsWith("SIMULTANEOUS APCHS IN USE", a.AirportConditions);
         Assert.NotEqual(a.AirportConditions, d.AirportConditions);
     }
@@ -69,13 +69,13 @@ public class RealPayloadTests
     [Fact]
     public void Atlanta_combined_station_is_unavailable_because_only_arr_and_dep_exist()
     {
-        Assert.False(DatisFormatter.Format("KATL", Entries, Now).IsAvailable);
+        Assert.False(DatisFormatter.Format(K("KATL"), Entries, Now).IsAvailable);
     }
 
     [Fact]
     public void Midway_NOTICE_TO_AIRMEN_is_normalized_and_split()
     {
-        var r = DatisFormatter.Format("KMDW", Entries, Now);
+        var r = DatisFormatter.Format(K("KMDW"), Entries, Now);
         Assert.Equal("ILS RWY 31R APCH IN USE. LNDG AND DEPG RWYS 31.", r.AirportConditions.Trim());
         Assert.StartsWith("TWY K CLSD BTN TWY, Y AND TWY F", r.Notams);
     }
@@ -84,7 +84,7 @@ public class RealPayloadTests
     public void Phoenix_NOTICES_TO_AIRMEN_is_normalized_and_split()
     {
         // PHX writes the plural "NOTICES TO AIRMEN."; missing it would leave the NOTAMs inside Airport Conditions.
-        var r = DatisFormatter.Format("KPHX", Entries, Now);
+        var r = DatisFormatter.Format(K("KPHX"), Entries, Now);
         Assert.DoesNotContain("NOTICES TO AIRMEN", r.AirportConditions);
         Assert.EndsWith("DEPARTING RWY 7L.", r.AirportConditions.Trim());
         Assert.StartsWith("CLNC DLVY FREQ 133.7", r.Notams);
@@ -99,7 +99,7 @@ public class RealPayloadTests
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "atis-info-all-2026-11-07.json")),
             new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
         var now = new DateTimeOffset(2026, 11, 7, 17, 55, 0, TimeSpan.Zero);
-        var r = DatisFormatter.Format("KVNY", all, now);
+        var r = DatisFormatter.Format(K("KVNY"), all, now);
         Assert.DoesNotContain("NOTICE", r.AirportConditions);
         Assert.StartsWith("RWY 34L PAPI OTS", r.Notams);
     }
@@ -107,7 +107,7 @@ public class RealPayloadTests
     [Fact]
     public void Jfk_has_no_notams_section()
     {
-        var r = DatisFormatter.Format("KJFK", Entries, Now);
+        var r = DatisFormatter.Format(K("KJFK"), Entries, Now);
         Assert.Equal("", r.Notams);
         Assert.StartsWith("APPROACH IN USE ILS RY 31R", r.AirportConditions);
     }
@@ -116,7 +116,7 @@ public class RealPayloadTests
     public void Lax_double_commas_and_spacing_are_cleaned()
     {
         // Source has "BTN TWY, C7 AND TWY C10 , , TWY B6" and "PUSH OR  TAXI".
-        var r = DatisFormatter.Format("KLAX", Entries, Now);
+        var r = DatisFormatter.Format(K("KLAX"), Entries, Now);
         Assert.DoesNotContain(", ,", r.AirportConditions);
         Assert.DoesNotContain(" , ", r.AirportConditions);
         Assert.Contains("PUSH OR TAXI", r.AirportConditions);
@@ -127,14 +127,14 @@ public class RealPayloadTests
     {
         var later = Now.AddHours(2);
         foreach (var s in new[] { "KATL_A", "KATL_D", "KJFK", "KLAX", "KMDW", "KPHX" })
-            Assert.False(DatisFormatter.Format(s, Entries, later).IsAvailable, s);
+            Assert.False(DatisFormatter.Format(K(s), Entries, later).IsAvailable, s);
     }
 
     [Fact]
     public void Real_timestamps_with_seven_fraction_digits_parse()
     {
         // KATL timestamps look like 2026-11-07T17:50:41.2437236Z (7 digits).
-        Assert.True(DatisFormatter.Format("KATL_D", Entries, Now).IsAvailable);
-        Assert.False(DatisFormatter.Format("KATL_D", Entries, Now.AddMinutes(110)).IsAvailable);
+        Assert.True(DatisFormatter.Format(K("KATL_D"), Entries, Now).IsAvailable);
+        Assert.False(DatisFormatter.Format(K("KATL_D"), Entries, Now.AddMinutes(110)).IsAvailable);
     }
 }

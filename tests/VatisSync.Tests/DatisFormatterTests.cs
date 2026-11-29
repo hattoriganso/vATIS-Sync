@@ -16,7 +16,7 @@ public class DatisFormatterTests
     [Fact]
     public void Splits_conditions_and_notams_and_strips_header_and_tail()
     {
-        var r = DatisFormatter.Format("KSFO", [Entry(Sample)], Now);
+        var r = DatisFormatter.Format(K("KSFO"), [Entry(Sample)], Now);
         Assert.True(r.IsAvailable);
         Assert.Equal("28010KT 10SM CLR. ILS RWY 28R IN USE.", r.AirportConditions.Trim());
         Assert.Equal("TWY B CLSD.", r.Notams.Trim());
@@ -26,21 +26,21 @@ public class DatisFormatterTests
     public void Stale_data_is_unavailable()
     {
         var old = Entry(Sample, updated: Now.AddHours(-2).ToString("yyyy-MM-ddTHH:mm:ss.ffffff"));
-        Assert.False(DatisFormatter.Format("KSFO", [old], Now).IsAvailable);
+        Assert.False(DatisFormatter.Format(K("KSFO"), [old], Now).IsAvailable);
     }
 
     [Fact]
     public void Unparseable_timestamp_is_ignored()
     {
         var e = new DatisEntry("KSFO", "combined", Sample, "garbage");
-        Assert.True(DatisFormatter.Format("KSFO", [e], Now).IsAvailable);
+        Assert.True(DatisFormatter.Format(K("KSFO"), [e], Now).IsAvailable);
     }
 
     [Fact]
     public void Missing_airport_or_wrong_type_is_unavailable()
     {
-        Assert.False(DatisFormatter.Format("KOAK", [Entry(Sample)], Now).IsAvailable);
-        Assert.False(DatisFormatter.Format("KSFO_A", [Entry(Sample)], Now).IsAvailable);
+        Assert.False(DatisFormatter.Format(K("KOAK"), [Entry(Sample)], Now).IsAvailable);
+        Assert.False(DatisFormatter.Format(K("KSFO_A"), [Entry(Sample)], Now).IsAvailable);
     }
 
     [Theory]
@@ -48,13 +48,13 @@ public class DatisFormatterTests
     [InlineData("KSFO_A", "arr")]
     [InlineData("KSFO_D", "dep")]
     public void Station_suffix_selects_type(string station, string expected) =>
-        Assert.Equal(expected, DatisFormatter.AtisTypeFor(station));
+        Assert.Equal(expected, K(station).DatisType);
 
     [Fact]
     public void Replacements_are_applied_and_percent_r_removed()
     {
         var reps = new[] { new KeyValuePair<string, string>("CLR", "CLEAR%r") };
-        var r = DatisFormatter.Format("KSFO", [Entry(Sample)], Now, reps);
+        var r = DatisFormatter.Format(K("KSFO"), [Entry(Sample)], Now, reps);
         Assert.Contains("CLEAR", r.AirportConditions);
         Assert.DoesNotContain("%r", r.AirportConditions);
     }
@@ -68,7 +68,7 @@ public class DatisFormatterTests
             new("ILSRWY", "ILS RWY"),
         ]);
         Assert.Equal("@ILSRWY", contractions[0].Value); // longer text first
-        var r = DatisFormatter.Format("KSFO", [Entry(Sample)], Now, null,
+        var r = DatisFormatter.Format(K("KSFO"), [Entry(Sample)], Now, null,
             [new("RWY", "@RWY")]);
         Assert.Contains("@RWY 28R", r.AirportConditions);
     }
@@ -85,14 +85,14 @@ public class DatisFormatterTests
     public void Invalid_remote_regex_does_not_throw()
     {
         var reps = new[] { new KeyValuePair<string, string>("(", "x") };
-        var r = DatisFormatter.Format("KSFO", [Entry(Sample)], Now, reps);
+        var r = DatisFormatter.Format(K("KSFO"), [Entry(Sample)], Now, reps);
         Assert.True(r.IsAvailable);
     }
 
     private const string Head = "SFO ATIS INFO A 1156Z. 28010KT 10SM CLR. ";
 
     private static FormattedAtis Body(string body, IReadOnlyList<KeyValuePair<string, string>>? contractions = null) =>
-        DatisFormatter.Format("KSFO", [Entry(Head + body + " ...ADVS YOU HAVE INFO A.")], Now, null, contractions);
+        DatisFormatter.Format(K("KSFO"), [Entry(Head + body + " ...ADVS YOU HAVE INFO A.")], Now, null, contractions);
 
     [Theory]
     [InlineData("TWYS Y1, Z7 CLSD ;, TWY K CLSD.", "TWYS Y1, Z7 CLSD, TWY K CLSD.")]   // KDTW
@@ -111,7 +111,7 @@ public class DatisFormatterTests
     public void The_closing_line_goes_but_the_last_sentence_keeps_its_period()
     {
         Assert.Equal("TWY B CLSD.", Body("TWY B CLSD.").AirportConditions);
-        var noDots = DatisFormatter.Format("KSFO", [Entry(Head + "TWY B. ADVS YOU HAVE INFO A.")], Now);
+        var noDots = DatisFormatter.Format(K("KSFO"), [Entry(Head + "TWY B. ADVS YOU HAVE INFO A.")], Now);
         Assert.Equal("TWY B.", noDots.AirportConditions);
     }
 
@@ -153,7 +153,7 @@ public class DatisFormatterTests
         // KABQ on 2026-11-07: the Flight Service rule removed a sentence right after the header and, with it, the split.
         var text = Head + "DEPG RWY 8. NOTICE TO AIRMEN. HAZARDOUS WX IN THE ABQ AREA CONTACT FSS FOR DETAILS. " +
                    "UNLIT TOWER 2.7 MILES WEST OF KABQ. ...ADVS YOU HAVE INFO P.";
-        var r = DatisFormatter.Format("KSFO", [Entry(text)], Now, BuiltInRules.PatternsFor());
+        var r = DatisFormatter.Format(K("KSFO"), [Entry(text)], Now, BuiltInRules.PatternsFor());
         Assert.Equal("DEPG RWY 8.", r.AirportConditions);
         Assert.Equal("UNLIT TOWER 2.7 MILES WEST OF KABQ.", r.Notams);
     }

@@ -21,10 +21,11 @@ public static class Captures
         entries.Max(e => DateTimeOffset.Parse(e.UpdatedAt!, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal))
             .AddMinutes(1);
 
-    public static string Station(DatisEntry e) => e.Type switch
+    /// <summary>The station a feed entry is for.</summary>
+    public static StationKey Station(DatisEntry e) => StationKey.Of(e.Airport, e.Type switch
     {
-        "arr" => e.Airport + "_A",
-        "dep" => e.Airport + "_D",
-        _ => e.Airport,
-    };
+        "arr" => AtisKind.Arrival,
+        "dep" => AtisKind.Departure,
+        _ => AtisKind.Combined,
+    });
 }

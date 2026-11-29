@@ -12,8 +12,6 @@ namespace VatisSync.Core;
 /// </summary>
 public sealed class AirportFileStore(string? folder = null)
 {
-    private static readonly Regex IcaoPattern = new(@"^[A-Z0-9]{4}\z",RegexOptions.Compiled | RegexOptions.CultureInvariant);
-
     public string Folder { get; } = folder ?? DefaultFolder;
 
     public static string DefaultFolder => Path.Combine(
@@ -22,18 +20,16 @@ public sealed class AirportFileStore(string? folder = null)
     /// <summary>Raised when a file cannot be read or written. The text is ready to show the user.</summary>
     public event Action<string>? Warning;
 
-    public static bool IsIcao(string? icao) => icao is not null && IcaoPattern.IsMatch(icao.ToUpperInvariant());
-
     /// <summary>The file for this airport (it may not exist).</summary>
     public string PathFor(string icao) => Path.Combine(Folder, icao.ToUpperInvariant() + ".toml");
 
     /// <summary>The airport's own settings, or null if it has no file (it follows the defaults) or the file is unusable.</summary>
     public AirportSettings? Load(string icao)
     {
-        if (!IsIcao(icao)) return null;
-        var path = PathFor(icao);
+        if (Icao.Normalize(icao) is not { } valid) return null;
+        var path = PathFor(valid);
         if (!File.Exists(path)) return null;
-        return TryRead(icao.ToUpperInvariant(), path);
+        return TryRead(valid, path);
     }
 
     /// <summary>Every airport that has a usable file, by ICAO.</summary>
@@ -45,8 +41,7 @@ public sealed class AirportFileStore(string? folder = null)
         {
             foreach (var file in Directory.EnumerateFiles(Folder, "*.toml"))
             {
-                var icao = Path.GetFileNameWithoutExtension(file).ToUpperInvariant();
-                if (!IsIcao(icao)) continue;
+                if (Icao.Normalize(Path.GetFileNameWithoutExtension(file)) is not { } icao) continue;
                 if (TryRead(icao, file) is { } settings) result[icao] = settings;
             }
         }
@@ -63,8 +58,8 @@ public sealed class AirportFileStore(string? folder = null)
     /// </summary>
     public bool Save(string icao, AirportSettings settings)
     {
-        if (!IsIcao(icao)) return false;
-        icao = icao.ToUpperInvariant();
+        if (Icao.Normalize(icao) is not { } valid) return false;
+        icao = valid;
         var path = PathFor(icao);
         try
         {

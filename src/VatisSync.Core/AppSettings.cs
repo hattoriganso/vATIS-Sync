@@ -111,9 +111,7 @@ public sealed record AppSettings
             .ToDictionary(kv => kv.Key, kv => kv.Value with { Frequency = kv.Value.Frequency?.Trim() });
 
     private static List<string> CleanIcaos(IEnumerable<string>? airports) =>
-        (airports ?? []).Select(a => a?.Trim().ToUpperInvariant() ?? "")
-            .Where(a => a.Length == 4 && a.All(char.IsLetterOrDigit))
-            .Distinct().ToList();
+        (airports ?? []).Select(Icao.Normalize).OfType<string>().Distinct().ToList();
 }
 
 /// <summary>Reads and writes <see cref="AppSettings"/>. Never throws: a bad file gives defaults and a warning.</summary>

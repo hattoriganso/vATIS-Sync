@@ -30,7 +30,7 @@ public class LiveDatisTests
         var problems = new List<string>();
         foreach (var e in result.Entries)
         {
-            var station = e.Type switch { "arr" => e.Airport + "_A", "dep" => e.Airport + "_D", _ => e.Airport };
+            var station = Captures.Station(e);
             var r = DatisFormatter.Format(station, result.Entries, now);
             if (!r.IsAvailable) continue;
 

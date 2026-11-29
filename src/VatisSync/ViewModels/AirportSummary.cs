@@ -20,7 +20,7 @@ public sealed partial class StationSummary : ObservableObject
         _showChanges = showChanges;
     }
 
-    public string Key { get; }
+    public StationKey Key { get; }
     public bool Available { get; }
     public bool HasProblem => !Available;
     public string Problem { get; }
@@ -42,9 +42,9 @@ public sealed partial class AirportSummary : ObservableObject
 {
     private static readonly TimeSpan Debounce = TimeSpan.FromMilliseconds(400);
 
-    private readonly Func<IReadOnlyList<string>> _stationKeys;
+    private readonly Func<IReadOnlyList<StationKey>> _stationKeys;
     private readonly Func<AirportRules> _rules;
-    private readonly Func<IReadOnlyList<string>, AirportRules, bool, CancellationToken, Task<PreviewResult>> _build;
+    private readonly Func<IReadOnlyList<StationKey>, AirportRules, bool, CancellationToken, Task<PreviewResult>> _build;
     private readonly SynchronizationContext? _ui = SynchronizationContext.Current;
     private readonly Func<DateTimeOffset> _now;
 
@@ -55,9 +55,9 @@ public sealed partial class AirportSummary : ObservableObject
     private DateTimeOffset? _builtAt;
 
     public AirportSummary(
-        Func<IReadOnlyList<string>> stationKeys,
+        Func<IReadOnlyList<StationKey>> stationKeys,
         Func<AirportRules> rules,
-        Func<IReadOnlyList<string>, AirportRules, bool, CancellationToken, Task<PreviewResult>> build,
+        Func<IReadOnlyList<StationKey>, AirportRules, bool, CancellationToken, Task<PreviewResult>> build,
         Func<DateTimeOffset>? now = null,
         Func<bool>? frequenciesFromDefaults = null)
     {
@@ -183,9 +183,9 @@ public sealed partial class AirportSummary : ObservableObject
         }
     }
 
-    private string StatusFor(string key)
+    private string StatusFor(StationKey key)
     {
-        var row = _engineRows.FirstOrDefault(r => string.Equals(r.Key, key, StringComparison.OrdinalIgnoreCase));
+        var row = _engineRows.FirstOrDefault(r => r.Key == key);
         return row switch
         {
             { Connected: true } => Messages.Get(Msg.SummaryStatusConnected),

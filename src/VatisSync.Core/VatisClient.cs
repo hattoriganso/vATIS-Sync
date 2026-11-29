@@ -9,13 +9,8 @@ public sealed class VatisUnavailableException(string message, Exception? inner =
 
 public sealed record VatisStation(string Id, string Name, string AtisType, IReadOnlyList<string> Presets)
 {
-    /// <summary>Name as used by the sync logic: "KSFO", "KSFO_A" (arrival) or "KSFO_D" (departure).</summary>
-    public string Key => AtisType switch
-    {
-        "Arrival" => Name + "_A",
-        "Departure" => Name + "_D",
-        _ => Name,
-    };
+    /// <summary>Which station this is ("KSFO", "KSFO_A", "KSFO_D"), or null when its name is not an airport code.</summary>
+    public StationKey? Key { get; } = StationKey.From(Name, AtisType);
 
     public bool HasDatisPreset => Presets.Contains("D-ATIS");
 }
@@ -96,12 +91,11 @@ public sealed class VatisClient(IVatisSocketFactory factory, Action<string>? tra
     /// (for example when it has duplicate variable names).
     /// </summary>
     public async Task<IReadOnlyList<KeyValuePair<string, string>>> GetContractionsAsync(
-        string stationKey, CancellationToken ct = default)
+        StationKey station, CancellationToken ct = default)
     {
-        if (stationKey.Length < 4) return [];
-        object payload = stationKey.EndsWith("_D") ? new { station = stationKey[..4], atisType = "Departure" }
-            : stationKey.EndsWith("_A") ? new { station = stationKey[..4], atisType = "Arrival" }
-            : new { station = stationKey[..4] };
+        object payload = station.VatisAtisType is { } atisType
+            ? new { station = station.Icao, atisType }
+            : new { station = station.Icao };
 
         var reply = await RequestOrThrowAsync(new { type = "getContractions", value = payload }, _ => true, ct)
             .ConfigureAwait(false);

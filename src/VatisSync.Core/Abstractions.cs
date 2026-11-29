@@ -5,7 +5,7 @@ public interface IVatisClient
     Task<bool> WaitUntilReadyAsync(TimeSpan limit, CancellationToken ct = default);
     Task<IReadOnlyList<VatisStation>> GetStationsAsync(CancellationToken ct = default);
     Task<VatisAtisState> GetAtisAsync(string stationId, CancellationToken ct = default);
-    Task<IReadOnlyList<KeyValuePair<string, string>>> GetContractionsAsync(string stationKey, CancellationToken ct = default);
+    Task<IReadOnlyList<KeyValuePair<string, string>>> GetContractionsAsync(StationKey station, CancellationToken ct = default);
     Task ConfigureAtisAsync(string stationId, string airportConditions, string notams, bool syncAtisLetter, CancellationToken ct = default);
     Task<bool> ConnectAtisAsync(string stationId, CancellationToken ct = default);
     Task DisconnectAtisAsync(string stationId, CancellationToken ct = default);

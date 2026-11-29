@@ -8,7 +8,7 @@ namespace VatisSync.ViewModels;
 /// <param name="Synced">The real-world D-ATIS text has been written into the station.</param>
 /// <param name="Desynced">A change the controller disregarded is still waiting, so vATIS differs from the real world.</param>
 public sealed record StationRow(
-    string Key, string Connection, string Datis, string LastUpdated, bool Connected = false, bool Synced = false,
+    StationKey Key, string Connection, string Datis, string LastUpdated, bool Connected = false, bool Synced = false,
     bool Desynced = false, bool NoDatis = false, bool NeedsReview = false)
 {
     /// <summary>The D-ATIS column says something the controller should notice.</summary>
@@ -55,7 +55,7 @@ public sealed partial class AirportViewModel : ObservableObject
     public AirportViewModel(string icao, AirportSettings? own,
         Func<List<string>> defaultRules, Func<Dictionary<FrequencyRole, FrequencySetting>> defaultFrequencies,
         Action changed,
-        Func<IReadOnlyList<string>, AirportRules, bool, CancellationToken, Task<PreviewResult>>? previewBuilder = null)
+        Func<IReadOnlyList<StationKey>, AirportRules, bool, CancellationToken, Task<PreviewResult>>? previewBuilder = null)
     {
         Icao = icao;
         _defaultRules = defaultRules;
@@ -80,10 +80,10 @@ public sealed partial class AirportViewModel : ObservableObject
     [ObservableProperty] private int _selectedTab;
 
     /// <summary>This airport's stations as the vATIS profile lists them (KMIA_A, KMIA_D), set whenever the profile is read.</summary>
-    public IReadOnlyList<string> ProfileStations { get; set; } = [];
+    public IReadOnlyList<StationKey> ProfileStations { get; set; } = [];
 
     /// <summary>The stations the Summary is about: the profile's, else the ones the sync has seen. None once it is stale.</summary>
-    public IReadOnlyList<string> StationKeys =>
+    public IReadOnlyList<StationKey> StationKeys =>
         IsStale ? []
         : ProfileStations.Count > 0 ? ProfileStations
         : Stations.Select(s => s.Key).ToList();

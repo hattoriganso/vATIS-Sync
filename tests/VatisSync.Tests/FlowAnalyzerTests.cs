@@ -80,7 +80,7 @@ public class FlowAnalyzerTests
         var total = 0;
         foreach (var e in entries)
         {
-            var station = e.Type switch { "arr" => e.Airport + "_A", "dep" => e.Airport + "_D", _ => e.Airport };
+            var station = Captures.Station(e);
             var text = DatisFormatter.Format(station, entries, now);
             if (!text.IsAvailable) continue;
             total++;

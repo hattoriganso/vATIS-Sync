@@ -5,7 +5,7 @@ namespace VatisSync.Tests;
 public class ReviewQueueTests
 {
     private static ApprovalRequest Request(string airport, string from = "26", string to = "8", bool flow = true) =>
-        new(airport, [new StationChange(airport, "old", "new", flow, new FlowSignature([from], []), new FlowSignature([to], []))]);
+        new(airport, [new StationChange(K(airport), "old", "new", flow, new FlowSignature([from], []), new FlowSignature([to], []))]);
 
     [Fact]
     public async Task A_question_waits_until_the_controller_decides()
@@ -83,8 +83,8 @@ public class ReviewQueueTests
     {
         var request = new ApprovalRequest("KPHX",
         [
-            new StationChange("KPHX_D", "a", "b", false, new FlowSignature(["26L"], []), new FlowSignature(["26L"], [])),
-            new StationChange("KPHX_A", "a", "b", true, new FlowSignature(["26"], []), new FlowSignature(["8"], [])),
+            new StationChange(K("KPHX_D"), "a", "b", false, new FlowSignature(["26L"], []), new FlowSignature(["26L"], [])),
+            new StationChange(K("KPHX_A"), "a", "b", true, new FlowSignature(["26"], []), new FlowSignature(["8"], [])),
         ]);
 
         Assert.Equal("Runways 26 → 8.", request.FlowSummary);

@@ -266,7 +266,7 @@ public class FrequencyDetectorTests(ITestOutputHelper output)
     {
         var entries = Captures.Load(capture);
         var now = Captures.NowFor(entries);
-        string Station(DatisEntry e) => Captures.Station(e);
+        StationKey Station(DatisEntry e) => Captures.Station(e);
         var changed = 0; var edits = new List<string>();
         foreach (var e in entries)
         {

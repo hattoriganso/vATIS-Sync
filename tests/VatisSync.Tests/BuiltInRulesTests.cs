@@ -76,7 +76,7 @@ public class BuiltInRulesTests(ITestOutputHelper output)
         var entry = new DatisEntry("KTST", "combined",
             $"H1. H2. KEEP ONE. {target}. KEEP TWO. ...ADVS YOU HAVE INFO A.",
             Now.ToString("yyyy-MM-ddTHH:mm:ss.ffffff"));
-        var text = DatisFormatter.Format("KTST", [entry], Now, Only(id)).AirportConditions;
+        var text = DatisFormatter.Format(K("KTST"), [entry], Now, Only(id)).AirportConditions;
         Assert.Equal("KEEP ONE. KEEP TWO.", text.Trim());
     }
 

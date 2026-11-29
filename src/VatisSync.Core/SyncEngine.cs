@@ -18,7 +18,7 @@ public sealed class SyncEngine(
 
     private readonly TimeProvider _time = time ?? TimeProvider.System;
     private readonly object _gate = new();
-    private readonly Dictionary<string, StationStatus> _stations = [];
+    private readonly Dictionary<StationKey, StationStatus> _stations = [];
 
     // Per sync session, by airport (an airport's stations are synced together or not at all): text the controller
     // declined (so it is not asked about again) and airports they chose to stop being asked about.
@@ -184,7 +184,7 @@ public sealed class SyncEngine(
         await DisconnectOverLimitAsync(ct).ConfigureAwait(false);
 
         var lastSync = _time.GetUtcNow();
-        Dictionary<string, List<string>>? removals = null;
+        Dictionary<StationKey, List<string>>? removals = null;
 
         while (true)
         {
@@ -221,12 +221,12 @@ public sealed class SyncEngine(
     private async Task ConfigureAllAsync(
         bool connectedOnly,
         bool ask,
-        Dictionary<string, List<string>>? removals,
+        Dictionary<StationKey, List<string>>? removals,
         LetterSync letters,
         CancellationToken ct)
     {
         var stations = await DatisStationsAsync(ct).ConfigureAwait(false);
-        var airports = stations.Select(s => s.Key[..4]).Distinct();
+        var airports = stations.Select(s => s.Key.Icao).Distinct();
         var rules = await replacements.GetAsync(airports, ct).ConfigureAwait(false);
         var builtInByAirport = new Dictionary<string, ReplacementRules>();
 
@@ -245,13 +245,13 @@ public sealed class SyncEngine(
         {
             var state = await client.GetAtisAsync(s.Id, ct).ConfigureAwait(false);
 
-            var (disabledRules, frequencies) = RulesFor(s.Key[..4]);
-            var icao = s.Key[..4].ToUpperInvariant();
+            var icao = s.Key.Icao;
+            var (disabledRules, frequencies) = RulesFor(icao);
             if (!builtInByAirport.TryGetValue(icao, out var builtIn))
                 builtInByAirport[icao] = builtIn = BuiltInRules.PatternsFor(disabledRules);
 
             var stationRules = new List<KeyValuePair<string, string>>(builtIn);
-            if (rules.TryGetValue(s.Key[..4], out var airportRules)) stationRules.AddRange(airportRules);
+            if (rules.TryGetValue(icao, out var airportRules)) stationRules.AddRange(airportRules);
             if (removals is not null && removals.TryGetValue(s.Key, out var deleted))
                 stationRules.AddRange(DeletionTracker.AsRemovalRules(deleted));
 
@@ -278,14 +278,14 @@ public sealed class SyncEngine(
         var held = new HashSet<string>();
         if (ask)
         {
-            foreach (var group in planned.GroupBy(p => AirportOf(p.Station.Key)))
+            foreach (var group in planned.GroupBy(p => p.Station.Key.Icao))
                 if (!await ApprovedAsync(group.Key, group.ToList(), ct).ConfigureAwait(false))
                     held.Add(group.Key);
         }
 
         foreach (var (s, state, text) in planned)
         {
-            if (held.Contains(AirportOf(s.Key)))
+            if (held.Contains(s.Key.Icao))
             {
                 Diag($"{s.Key}: held, nothing written");
                 Record(s.Key, state.IsConnected, text.IsAvailable);
@@ -307,16 +307,13 @@ public sealed class SyncEngine(
     /// <summary>The disabled built-in rules and frequency handling for an airport: its own if it customizes them, else the defaults.</summary>
     private (IReadOnlyList<string> DisabledRules, IReadOnlyDictionary<FrequencyRole, FrequencySetting> Frequencies) RulesFor(string icao)
     {
-        if (options.PerAirport.TryGetValue(icao.ToUpperInvariant(), out var own)) return (own.DisabledRules, own.Frequencies);
+        if (options.PerAirport.TryGetValue(icao, out var own)) return (own.DisabledRules, own.Frequencies);
         return (options.DisabledRules, options.Frequencies);
     }
 
     // Approval
 
-    private sealed record Planned(VatisStation Station, VatisAtisState State, FormattedAtis Text);
-
-    /// <summary>The airport a station belongs to: the first four letters of its key (KMIA_A and KMIA_D are both KMIA).</summary>
-    private static string AirportOf(string stationKey) => stationKey[..4].ToUpperInvariant();
+    private sealed record Planned(DatisStation Station, VatisAtisState State, FormattedAtis Text);
 
     /// <summary>
     /// Decides whether a refresh may be written to an airport. An airport's stations are synced together or not at all,
@@ -337,7 +334,7 @@ public sealed class SyncEngine(
         var asks = false;
         var changes = new List<StationChange>();
         var fingerprints = new List<string>();
-        foreach (var (station, state, text) in airport.OrderBy(p => p.Station.Key, StringComparer.Ordinal))
+        foreach (var (station, state, text) in airport.OrderBy(p => p.Station.Key))
         {
             var current = state.AirportConditions.Trim();
             var updated = text.AirportConditions.Trim();
@@ -449,12 +446,12 @@ public sealed class SyncEngine(
         if (options.Airports.Count > 0)
         {
             var wanted = options.Airports.Select(a => a.ToUpperInvariant()).ToHashSet();
-            candidates = candidates.Where(s => wanted.Contains(s.Key[..4].ToUpperInvariant())).ToList();
+            candidates = candidates.Where(s => wanted.Contains(s.Key.Icao)).ToList();
         }
         else if (options.AutoConnectActivePosition && positions.GetActivePosition() is { } pos &&
                  FollowedSuffixes.Contains(pos.Suffix))
         {
-            candidates = candidates.Where(s => s.Key.Contains(pos.Prefix)).ToList();
+            candidates = candidates.Where(s => s.Key.Icao.Contains(pos.Prefix)).ToList();
         }
         else if (!options.ConnectProfileStations)
         {
@@ -489,22 +486,22 @@ public sealed class SyncEngine(
 
     // Manual deletions
 
-    private async Task<Dictionary<string, DeletionTracker.AtisText>> SnapshotAsync(CancellationToken ct)
+    private async Task<Dictionary<StationKey, DeletionTracker.AtisText>> SnapshotAsync(CancellationToken ct)
     {
-        var snapshot = new Dictionary<string, DeletionTracker.AtisText>();
+        var snapshot = new Dictionary<StationKey, DeletionTracker.AtisText>();
         foreach (var (station, state) in await StatesAsync(ct).ConfigureAwait(false))
             if (state.IsConnected)
                 snapshot[station.Key] = new(state.AirportConditions, state.Notams);
         return snapshot;
     }
 
-    private async Task<Dictionary<string, List<string>>> BuildRemovalsAsync(
-        Dictionary<string, DeletionTracker.AtisText> before, CancellationToken ct)
+    private async Task<Dictionary<StationKey, List<string>>> BuildRemovalsAsync(
+        Dictionary<StationKey, DeletionTracker.AtisText> before, CancellationToken ct)
     {
         var after = await SnapshotAsync(ct).ConfigureAwait(false);
         var deletions = DeletionTracker.Compare(before, after);
 
-        var result = new Dictionary<string, List<string>>();
+        var result = new Dictionary<StationKey, List<string>>();
         foreach (var (station, portions) in deletions)
         {
             var contractions = await client.GetContractionsAsync(station, ct).ConfigureAwait(false);
@@ -514,14 +511,17 @@ public sealed class SyncEngine(
         return result;
     }
 
-    private async Task<List<VatisStation>> DatisStationsAsync(CancellationToken ct) =>
-        (await client.GetStationsAsync(ct).ConfigureAwait(false))
-            .Where(s => s.HasDatisPreset && s.Key.Length >= 4)
+    /// <summary>A D-ATIS station of the profile: vATIS's id for it, and which station it is.</summary>
+    private sealed record DatisStation(string Id, StationKey Key);
+
+    private async Task<List<DatisStation>> DatisStationsAsync(CancellationToken ct) =>
+        ProfileAirports.Datis(await client.GetStationsAsync(ct).ConfigureAwait(false))
+            .Select(s => new DatisStation(s.Station.Id, s.Key))
             .ToList();
 
-    private async Task<List<(VatisStation Station, VatisAtisState State)>> StatesAsync(CancellationToken ct)
+    private async Task<List<(DatisStation Station, VatisAtisState State)>> StatesAsync(CancellationToken ct)
     {
-        var list = new List<(VatisStation, VatisAtisState)>();
+        var list = new List<(DatisStation, VatisAtisState)>();
         foreach (var s in await DatisStationsAsync(ct).ConfigureAwait(false))
             list.Add((s, await client.GetAtisAsync(s.Id, ct).ConfigureAwait(false)));
         return list;
@@ -558,7 +558,7 @@ public sealed class SyncEngine(
             foreach (var key in _stations.Keys.ToList()) _stations[key] = _stations[key] with { Desynced = false, AwaitingReview = false };
     }
 
-    private void Record(string key, bool connected, bool? available, DateTimeOffset? configuredAt = null)
+    private void Record(StationKey key, bool connected, bool? available, DateTimeOffset? configuredAt = null)
     {
         lock (_gate)
         {
@@ -567,8 +567,8 @@ public sealed class SyncEngine(
                 key, connected, available ?? prev?.DatisAvailable ?? false, configuredAt ?? prev?.LastConfiguredAt)
             {
                 // True only while a disregarded change is pending: it clears itself once vATIS matches the real world again.
-                Desynced = _declined.ContainsKey(AirportOf(key)),
-                AwaitingReview = _reviews.ContainsKey(AirportOf(key)),
+                Desynced = _declined.ContainsKey(key.Icao),
+                AwaitingReview = _reviews.ContainsKey(key.Icao),
             };
         }
         Publish(_status.Phase, _status.Message, _status.LastSync, _status.NextSync, _status.IsError);
@@ -583,7 +583,7 @@ public sealed class SyncEngine(
         lock (_gate)
         {
             status = new SyncStatus(phase, message, lastSync ?? _status.LastSync, nextSync,
-                _stations.Values.OrderBy(s => s.Key, StringComparer.Ordinal).ToList()) { IsError = isError };
+                _stations.Values.OrderBy(s => s.Key).ToList()) { IsError = isError };
             _status = status;
         }
         StatusChanged?.Invoke(this, status);
@@ -601,16 +601,16 @@ public sealed class SyncEngine(
     /// </summary>
     private sealed class LetterSync
     {
-        private readonly HashSet<string> _synced = [];
-        private readonly HashSet<string> _ready = [];
+        private readonly HashSet<StationKey> _synced = [];
+        private readonly HashSet<StationKey> _ready = [];
         private bool _startupDone;
 
         public void EndStartup() => _startupDone = true;
 
-        public void NoteConnected(string station) => _ready.Add(station);
-        public void MarkSynced(string station) => _synced.Add(station);
+        public void NoteConnected(StationKey station) => _ready.Add(station);
+        public void MarkSynced(StationKey station) => _synced.Add(station);
 
-        public bool ShouldSync(string station, string airportConditions, bool connected) =>
+        public bool ShouldSync(StationKey station, string airportConditions, bool connected) =>
             !_startupDone &&
             airportConditions != FormattedAtis.NotAvailable &&
             !_synced.Contains(station) &&

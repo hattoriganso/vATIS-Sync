@@ -148,7 +148,7 @@ public class LocalReplacementStoreTests : TempDirTests
 
         var entry = new DatisEntry("KSFO", "combined", "H1. H2. KEEP ME. ...ADVS YOU HAVE INFO A.",
             DateTimeOffset.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.ffffff"));
-        var result = DatisFormatter.Format("KSFO", [entry], DateTimeOffset.UtcNow, rules);
+        var result = DatisFormatter.Format(K("KSFO"), [entry], DateTimeOffset.UtcNow, rules);
 
         Assert.Equal("KEPT", result.AirportConditions.Trim());
     }
@@ -164,7 +164,7 @@ public class LocalReplacementStoreTests : TempDirTests
         var entry = new DatisEntry("KSFO", "combined",
             "H1. H2. ILS RWY 28R IN USE. CTC GC FOR PUSH. TWY B CLSD. ...ADVS YOU HAVE INFO A.",
             DateTimeOffset.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.ffffff"));
-        var result = DatisFormatter.Format("KSFO", [entry], DateTimeOffset.UtcNow, rules);
+        var result = DatisFormatter.Format(K("KSFO"), [entry], DateTimeOffset.UtcNow, rules);
 
         Assert.DoesNotContain("CTC GC", result.AirportConditions);
         Assert.Contains("ILS RWY 28R IN USE.", result.AirportConditions);

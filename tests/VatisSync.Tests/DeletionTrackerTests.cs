@@ -56,23 +56,23 @@ public class DeletionTrackerTests
     [Fact]
     public void Compare_collects_deletions_from_both_fields_per_station()
     {
-        var before = new Dictionary<string, DeletionTracker.AtisText>
+        var before = new Dictionary<StationKey, DeletionTracker.AtisText>
         {
-            ["KSFO"] = new("RWY 28 IN USE. TWY B CLSD.", "TWY C CLSD. CRANE NEAR RWY 1."),
-            ["KOAK"] = new("RWY 30 IN USE.", ""),
-            ["KSJC"] = new("RWY 12 IN USE.", ""),
+            [K("KSFO")] = new("RWY 28 IN USE. TWY B CLSD.", "TWY C CLSD. CRANE NEAR RWY 1."),
+            [K("KOAK")] = new("RWY 30 IN USE.", ""),
+            [K("KSJC")] = new("RWY 12 IN USE.", ""),
         };
-        var after = new Dictionary<string, DeletionTracker.AtisText>
+        var after = new Dictionary<StationKey, DeletionTracker.AtisText>
         {
-            ["KSFO"] = new("RWY 28 IN USE.", "TWY C CLSD."),
-            ["KOAK"] = new("RWY 30 IN USE.", ""),
+            [K("KSFO")] = new("RWY 28 IN USE.", "TWY C CLSD."),
+            [K("KOAK")] = new("RWY 30 IN USE.", ""),
             // KSJC disappeared (disconnected): ignored
         };
 
         var result = DeletionTracker.Compare(before, after);
 
-        Assert.Equal(["KSFO"], result.Keys);
-        Assert.Equal(["TWY B CLSD.", "CRANE NEAR RWY 1."], result["KSFO"]);
+        Assert.Equal([K("KSFO")], result.Keys);
+        Assert.Equal(["TWY B CLSD.", "CRANE NEAR RWY 1."], result[K("KSFO")]);
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public class DeletionTrackerTests
         var entry = new DatisEntry("KSFO", "combined",
             "H1. H2. KEEP THIS. TWY B (CLSD) 1+1. AND THIS. ...ADVS YOU HAVE INFO A.",
             DateTimeOffset.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.ffffff"));
-        var r = DatisFormatter.Format("KSFO", [entry], DateTimeOffset.UtcNow, [rule]);
+        var r = DatisFormatter.Format(K("KSFO"), [entry], DateTimeOffset.UtcNow, [rule]);
         Assert.Equal("KEEP THIS. AND THIS.", r.AirportConditions.Trim());
     }
 
@@ -121,7 +121,7 @@ public class DeletionTrackerTests
         var entry = new DatisEntry("KLAX", "combined",
             "H1. H2. KEEP. CTC GC FOR PUSH OR  TAXI ON A. ...ADVS YOU HAVE INFO Y.",
             DateTimeOffset.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.ffffff"));
-        var r = DatisFormatter.Format("KLAX", [entry], DateTimeOffset.UtcNow, [rule]);
+        var r = DatisFormatter.Format(K("KLAX"), [entry], DateTimeOffset.UtcNow, [rule]);
         Assert.DoesNotContain("PUSH", r.AirportConditions);
         Assert.Contains("KEEP.", r.AirportConditions);
     }

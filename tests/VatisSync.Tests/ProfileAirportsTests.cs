@@ -44,7 +44,7 @@ public class ProfileAirportsTests
             Station("ABC", "Combined", "Manual"),               // too short to be an airport
         ]);
 
-        Assert.Equal(["KJFK", "KMIA_D"], skipped);
+        Assert.Equal([K("KJFK"), K("KMIA_D")], skipped);
     }
 
     [Fact]
@@ -52,6 +52,6 @@ public class ProfileAirportsTests
     {
         var skipped = ProfileAirports.WithoutDatisPreset([
             Station("KAAA", "Combined", "d-atis"), Station("KBBB", "Combined", "DATIS"), Station("KCCC", "Combined", "D-ATIS")]);
-        Assert.Equal(["KAAA", "KBBB"], skipped);
+        Assert.Equal([K("KAAA"), K("KBBB")], skipped);
     }
 }

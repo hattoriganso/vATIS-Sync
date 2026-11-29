@@ -38,7 +38,7 @@ public class SecurityTests
             }
         }
 
-        public Task<IReadOnlyList<KeyValuePair<string, string>>> GetContractionsAsync(string stationKey, CancellationToken ct = default) =>
+        public Task<IReadOnlyList<KeyValuePair<string, string>>> GetContractionsAsync(StationKey station, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<KeyValuePair<string, string>>>([]);
 
         public Task ConfigureAtisAsync(string stationId, string airportConditions, string notams, bool syncAtisLetter, CancellationToken ct = default)
@@ -242,7 +242,7 @@ public class SecurityTests
     {
         var hostile = "SFO ATIS INFO A 1156Z. 28010KT. ILS RWY 28R IN USE. " + new string('.', 300_000) + "X GND 121.9.";
         var entries = new[] { new DatisEntry("KSFO", "combined", hostile, null) };
-        var ex = Record.Exception(() => DatisFormatter.Format("KSFO", entries, Now, BuiltInRules.PatternsFor(), null, RemoveGround));
+        var ex = Record.Exception(() => DatisFormatter.Format(K("KSFO"), entries, Now, BuiltInRules.PatternsFor(), null, RemoveGround));
         Assert.Null(ex);
     }
 
@@ -252,7 +252,7 @@ public class SecurityTests
         var hostile = "SFO ATIS INFO A 1156Z. 28010KT. " + string.Concat(Enumerable.Repeat("RWY 28R CLSD BTN TWY A AND TWY B, ", 60_000));
         var entries = new[] { new DatisEntry("KSFO", "combined", hostile, null) };
         var sw = Stopwatch.StartNew();
-        var ex = Record.Exception(() => DatisFormatter.Format("KSFO", entries, Now, BuiltInRules.PatternsFor(), null, RemoveGround));
+        var ex = Record.Exception(() => DatisFormatter.Format(K("KSFO"), entries, Now, BuiltInRules.PatternsFor(), null, RemoveGround));
         sw.Stop();
         Assert.Null(ex);
         Assert.True(sw.Elapsed < TimeSpan.FromSeconds(5), $"formatting took {sw.Elapsed.TotalSeconds:0.0} s for {hostile.Length} chars");
@@ -277,7 +277,7 @@ public class SecurityTests
     public void Control_characters_from_the_feed_do_not_reach_vatis()
     {
         var entries = new[] { new DatisEntry("KSFO", "combined", "SFO ATIS INFO A 1156Z. 28010KT. ILS RWY 28R\u0000 IN\u001b[2J USE" + (char)0x202E + ". TWY B CLSD.", null) };
-        var text = DatisFormatter.Format("KSFO", entries, Now).AirportConditions;
+        var text = DatisFormatter.Format(K("KSFO"), entries, Now).AirportConditions;
         Assert.DoesNotContain(text, c => char.IsControl(c) || c == (char)0x202E);
     }
 
@@ -310,7 +310,7 @@ public class SecurityTests
     [InlineData("""{"stations":[{"contractions":{"RWY":{"text":5}}}]}""")]
     public async Task A_wrongly_typed_contractions_reply_is_a_vatis_problem_not_a_crash(string reply)
     {
-        var ex = await Record.ExceptionAsync(() => new VatisClient(new Scripted(reply)).GetContractionsAsync("KSFO"));
+        var ex = await Record.ExceptionAsync(() => new VatisClient(new Scripted(reply)).GetContractionsAsync(K("KSFO")));
         Assert.True(ex is null or VatisUnavailableException, ex?.GetType().Name);
     }
 
@@ -332,8 +332,8 @@ public class SecurityTests
     public void Odd_airport_ids_are_not_accepted_as_file_names(string icao)
     {
         // CON1 is a legal 4-character id but not a reserved device name (those are CON, COM1...), so it is allowed.
-        if (icao == "CON1") { Assert.True(AirportFileStore.IsIcao(icao)); return; }
-        Assert.False(AirportFileStore.IsIcao(icao));
+        if (icao == "CON1") { Assert.True(Icao.IsValid(icao)); return; }
+        Assert.False(Icao.IsValid(icao));
     }
 
     // ---- 5. logs ----

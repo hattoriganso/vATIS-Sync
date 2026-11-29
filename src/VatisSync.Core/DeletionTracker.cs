@@ -34,10 +34,10 @@ public static class DeletionTracker
     }
 
     /// <summary>Per station, everything deleted from either field. Stations with no deletions are omitted.</summary>
-    public static Dictionary<string, List<string>> Compare(
-        IReadOnlyDictionary<string, AtisText> before, IReadOnlyDictionary<string, AtisText> after)
+    public static Dictionary<StationKey, List<string>> Compare(
+        IReadOnlyDictionary<StationKey, AtisText> before, IReadOnlyDictionary<StationKey, AtisText> after)
     {
-        var result = new Dictionary<string, List<string>>();
+        var result = new Dictionary<StationKey, List<string>>();
         foreach (var (station, prev) in before)
         {
             if (!after.TryGetValue(station, out var now)) continue;

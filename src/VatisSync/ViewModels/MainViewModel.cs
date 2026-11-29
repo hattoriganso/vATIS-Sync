@@ -271,11 +271,11 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>Each airport's stations from the profile (KMIA_A and KMIA_D), which the Summary tab is about.</summary>
-    private void OnStationsFound(IReadOnlyList<VatisStation> stations)
+    private void OnStationsFound(IReadOnlyList<StationKey> stations)
     {
         var byAirport = stations
-            .GroupBy(s => s.Name[..4].ToUpperInvariant())
-            .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g.Select(s => s.Key).Distinct().Order(StringComparer.Ordinal).ToList());
+            .GroupBy(s => s.Icao)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<StationKey>)g.Distinct().Order().ToList());
         foreach (var page in Airports)
         {
             page.ProfileStations = byAirport.GetValueOrDefault(page.Icao) ?? [];
@@ -353,7 +353,6 @@ public sealed partial class MainViewModel : ObservableObject
         Airports.Insert(index, page);
     }
 
-    private static bool IsIcao(string s) => s.Length == 4 && s.All(char.IsLetterOrDigit);
 
     // Defaults (edited in the Settings window)
 
@@ -508,8 +507,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void AddConnectAirport()
     {
-        var icao = NewConnectAirport.Trim().ToUpperInvariant();
-        if (!IsIcao(icao))
+        if (Icao.Normalize(NewConnectAirport) is not { } icao)
         {
             AddLog(Messages.Get(Msg.ConnectInvalidAirport, new { text = NewConnectAirport.Trim() }), LogKind.Warning);
             return;
@@ -613,14 +611,14 @@ public sealed partial class MainViewModel : ObservableObject
         foreach (var r in rows) Stations.Add(r);
 
         // Airports found in the open vATIS profile join the list (and are remembered for next time).
-        foreach (var icao in rows.Select(r => r.Key[..4].ToUpperInvariant()).Distinct())
+        foreach (var icao in rows.Select(r => r.Key.Icao).Distinct())
         {
             if (Airports.Any(a => a.Icao == icao)) continue;
             InsertAirport(NewAirportPage(icao));
         }
         foreach (var page in Airports)
         {
-            var mine = rows.Where(r => string.Equals(r.Key[..4], page.Icao, StringComparison.OrdinalIgnoreCase)).ToList();
+            var mine = rows.Where(r => r.Key.Icao == page.Icao).ToList();
             page.UpdateStations(mine);
             if (mine.Count > 0) page.IsStale = false;
         }

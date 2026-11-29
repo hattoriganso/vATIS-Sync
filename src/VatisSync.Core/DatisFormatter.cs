@@ -46,25 +46,20 @@ public static class DatisFormatter
         (new(@"(?<!\.)\.\.(?!\.)", Opts), "."),          // a doubled period is one period
     ];
 
-    /// <summary>"KSFO_A" -> "arr", "KSFO_D" -> "dep", otherwise "combined".</summary>
-    public static string AtisTypeFor(string station) =>
-        station.Contains("_A") ? "arr" : station.Contains("_D") ? "dep" : "combined";
-
-    /// <param name="station">Station name as built by the client, e.g. "KSFO" or "KSFO_A".</param>
     /// <param name="replacements">Ordered (regex, replacement) pairs. "%r" in a replacement is removed.</param>
     /// <param name="contractions">(text, "@VARIABLE") pairs, longest text first.</param>
     /// <param name="frequencies">What to do with the frequencies of each position; null or empty leaves them all alone.</param>
     public static FormattedAtis Format(
-        string station,
+        StationKey station,
         IReadOnlyList<DatisEntry>? entries,
         DateTimeOffset now,
         IReadOnlyList<KeyValuePair<string, string>>? replacements = null,
         IReadOnlyList<KeyValuePair<string, string>>? contractions = null,
         IReadOnlyDictionary<FrequencyRole, FrequencySetting>? frequencies = null)
     {
-        if (entries is null || station.Length < 4) return FormattedAtis.Unavailable;
+        if (entries is null) return FormattedAtis.Unavailable;
 
-        var entry = Find(entries, station[..4], AtisTypeFor(station));
+        var entry = Find(entries, station);
         if (entry is null || IsTooOld(entry, now)) return FormattedAtis.Unavailable;
 
         var text = Printable(entry.Datis ?? "");
@@ -107,8 +102,8 @@ public static class DatisFormatter
             .ToList();
 
     // The last entry for the airport and type wins, as the feed lists one per station.
-    private static DatisEntry? Find(IReadOnlyList<DatisEntry> entries, string icao, string type) =>
-        entries.LastOrDefault(e => e.Airport == icao && e.Type == type);
+    public static DatisEntry? Find(IReadOnlyList<DatisEntry> entries, StationKey station) =>
+        entries.LastOrDefault(e => e.Airport == station.Icao && e.Type == station.DatisType);
 
     // A timestamp that cannot be read does not make the text unusable.
     private static bool IsTooOld(DatisEntry entry, DateTimeOffset now) =>

@@ -18,13 +18,12 @@ public enum DiffKind
 public sealed record DiffSegment(string Text, DiffKind Kind);
 
 /// <summary>What one station's D-ATIS looks like for vATIS, and how it differs from the real-world text.</summary>
-/// <param name="Station">As vATIS shows it: "KSFO", "KMIA_A", "KMIA_D".</param>
 /// <param name="Available">Real-world D-ATIS exists for it and is recent enough to use.</param>
 /// <param name="Problem">When not available, why (ready to show the user).</param>
 /// <param name="Letter">The ATIS letter in the real-world text, if it could be read.</param>
 /// <param name="Issued">When atis.info last updated this D-ATIS.</param>
 public sealed record StationPreview(
-    string Station,
+    StationKey Station,
     bool Available,
     string? Problem,
     string? Letter,
@@ -61,36 +60,33 @@ public sealed class DatisPreviewBuilder(IDatisSource datis, IReplacementSource r
     private DateTimeOffset _fetchedAt;
     private DateTimeOffset _validUntil;
 
-    /// <param name="stationKeys">The airport's stations as vATIS names them.</param>
+    /// <param name="stations">The airport's stations.</param>
     /// <param name="rules">The airport's rules and frequency settings, defaults already resolved.</param>
     /// <param name="forceRefresh">Download again even if a recent copy is held.</param>
     public async Task<PreviewResult> BuildAsync(
-        IReadOnlyList<string> stationKeys, AirportRules rules, bool forceRefresh = false, CancellationToken ct = default)
+        IReadOnlyList<StationKey> stations, AirportRules rules, bool forceRefresh = false, CancellationToken ct = default)
     {
         var fetch = await GetFetchAsync(forceRefresh, ct).ConfigureAwait(false);
         var now = _time.GetUtcNow();
 
-        var icaos = stationKeys.Where(k => k.Length >= 4).Select(k => k[..4]).Distinct().ToList();
-        var local = await replacements.GetAsync(icaos, ct).ConfigureAwait(false);
+        var local = await replacements.GetAsync(stations.Select(s => s.Icao).Distinct(), ct).ConfigureAwait(false);
         var builtIn = BuiltInRules.PatternsFor(rules.DisabledRules);
 
-        var stations = new List<StationPreview>();
-        foreach (var key in stationKeys.Where(k => k.Length >= 4).Distinct().Order(StringComparer.Ordinal))
+        var previews = new List<StationPreview>();
+        foreach (var key in stations.Distinct().Order())
         {
             var stationRules = new List<KeyValuePair<string, string>>(builtIn);
-            if (local.TryGetValue(key[..4], out var airportRules)) stationRules.AddRange(airportRules);
-            stations.Add(BuildStation(key, fetch.Entries, now, stationRules, rules.Frequencies));
+            if (local.TryGetValue(key.Icao, out var airportRules)) stationRules.AddRange(airportRules);
+            previews.Add(BuildStation(key, fetch.Entries, now, stationRules, rules.Frequencies));
         }
-        return new PreviewResult(stations, fetch.Error, fetch.FromCache, _fetchedAt);
+        return new PreviewResult(previews, fetch.Error, fetch.FromCache, _fetchedAt);
     }
 
     private static StationPreview BuildStation(
-        string key, IReadOnlyList<DatisEntry> entries, DateTimeOffset now,
+        StationKey key, IReadOnlyList<DatisEntry> entries, DateTimeOffset now,
         IReadOnlyList<KeyValuePair<string, string>> rules, IReadOnlyDictionary<FrequencyRole, FrequencySetting> frequencies)
     {
-        var icao = key[..4];
-        var type = DatisFormatter.AtisTypeFor(key);
-        var entry = entries.LastOrDefault(e => e.Airport == icao && e.Type == type);
+        var entry = DatisFormatter.Find(entries, key);
         if (entry is null || string.IsNullOrEmpty(entry.Datis))
             return Unavailable(key, Messages.Get(Msg.SummaryNoData, new { station = key }), null, null);
 
@@ -108,7 +104,7 @@ public sealed class DatisPreviewBuilder(IDatisSource datis, IReplacementSource r
             WordDiff.Unified(raw.Notams, final.Notams));
     }
 
-    private static StationPreview Unavailable(string key, string problem, string? letter, DateTimeOffset? issued) =>
+    private static StationPreview Unavailable(StationKey key, string problem, string? letter, DateTimeOffset? issued) =>
         new(key, false, problem, letter, issued, "", "", [], []);
 
     private async Task<DatisFetchResult> GetFetchAsync(bool force, CancellationToken ct)

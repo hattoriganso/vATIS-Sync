@@ -53,7 +53,7 @@ public class VatisClientTests
     {
         var fake = new FakeVatis { Reply = _ => [StationsReply] };
         var stations = await new VatisClient(fake).GetStationsAsync();
-        Assert.Equal(["KSFO", "KATL_A", "KATL_D", "KOAK"], stations.Select(s => s.Key));
+        Assert.Equal([K("KSFO"), K("KATL_A"), K("KATL_D"), K("KOAK")], stations.Select(s => s.Key!.Value));
         Assert.Equal([true, true, true, false], stations.Select(s => s.HasDatisPreset));
         Assert.Equal("getStations", (string?)fake.Sent[0]["type"]);
     }
@@ -99,7 +99,7 @@ public class VatisClientTests
         {
             Reply = _ => ["""{"stations":[{"contractions":{"RWY":{"text":"RUNWAY"},"TWY":{"text":"TAXIWAY"}}}]}"""],
         };
-        var c = await new VatisClient(fake).GetContractionsAsync("KATL_D");
+        var c = await new VatisClient(fake).GetContractionsAsync(K("KATL_D"));
         Assert.Equal([new("RWY", "RUNWAY"), new("TWY", "TAXIWAY")], c);
         var sent = fake.Sent[0]["value"]!;
         Assert.Equal("KATL", (string?)sent["station"]);
@@ -111,8 +111,8 @@ public class VatisClientTests
     {
         var fake = new FakeVatis { Reply = _ => [] };
         var client = new VatisClient(fake);
-        await client.GetContractionsAsync("KSFO");
-        await client.GetContractionsAsync("KATL_A");
+        await client.GetContractionsAsync(K("KSFO"));
+        await client.GetContractionsAsync(K("KATL_A"));
         Assert.Null(fake.Sent[0]["value"]!["atisType"]);
         Assert.Equal("Arrival", (string?)fake.Sent[1]["value"]!["atisType"]);
     }
@@ -123,13 +123,13 @@ public class VatisClientTests
     public async Task Contractions_error_or_empty_reply_gives_empty_list(string reply)
     {
         var fake = new FakeVatis { Reply = _ => [reply] };
-        Assert.Empty(await new VatisClient(fake).GetContractionsAsync("KSFO"));
+        Assert.Empty(await new VatisClient(fake).GetContractionsAsync(K("KSFO")));
     }
 
     [Fact]
     public async Task Contractions_no_reply_gives_empty_list()
     {
-        Assert.Empty(await new VatisClient(new FakeVatis()).GetContractionsAsync("KSFO"));
+        Assert.Empty(await new VatisClient(new FakeVatis()).GetContractionsAsync(K("KSFO")));
     }
 
     [Fact]

@@ -53,7 +53,7 @@ public class DatisPreviewTests
     {
         var (builder, _, _) = Rig();
 
-        var station = Assert.Single((await builder.BuildAsync(["KSFO"], Defaults())).Stations);
+        var station = Assert.Single((await builder.BuildAsync([K("KSFO")], Defaults())).Stations);
 
         Assert.True(station.Available);
         Assert.Equal("ILS RWY 28R IN USE. CTC GND ON 121.65 FOR TAXI.", station.Conditions.Trim());
@@ -69,7 +69,7 @@ public class DatisPreviewTests
         var (builder, _, _) = Rig();
         var rules = new AirportRules(["flight-service-pointers"], new Dictionary<FrequencyRole, FrequencySetting>());
 
-        var station = (await builder.BuildAsync(["KSFO"], rules)).Stations.Single();
+        var station = (await builder.BuildAsync([K("KSFO")], rules)).Stations.Single();
 
         Assert.Contains("HAZD WX INFO FOR SFO AREA AVBL FM FSS", station.Conditions);
         Assert.DoesNotContain(station.ConditionsDiff, s => s.Kind != DiffKind.Same);
@@ -84,7 +84,7 @@ public class DatisPreviewTests
             [FrequencyRole.Ground] = new(FrequencyMode.Override, "121.9"),
         });
 
-        var station = (await builder.BuildAsync(["KSFO"], rules)).Stations.Single();
+        var station = (await builder.BuildAsync([K("KSFO")], rules)).Stations.Single();
 
         Assert.Contains("CTC GND ON 121.9 FOR TAXI.", station.Conditions);
         Assert.Contains("121.65", Joined(station.ConditionsDiff, DiffKind.Removed));
@@ -96,7 +96,7 @@ public class DatisPreviewTests
     {
         var (builder, _, _) = Rig(local: new() { ["KSFO"] = new List<KeyValuePair<string, string>> { new(@"\bTWY B CLSD\b", "TWY B CLOSED") } });
 
-        var station = (await builder.BuildAsync(["KSFO"], Defaults())).Stations.Single();
+        var station = (await builder.BuildAsync([K("KSFO")], Defaults())).Stations.Single();
 
         Assert.Equal("TWY B CLOSED", station.Notams); // a rule swallows the full stop after what it matches, as it always has
     }
@@ -105,7 +105,7 @@ public class DatisPreviewTests
     public async Task Reads_the_information_letter_and_when_it_was_issued()
     {
         var (builder, _, time) = Rig();
-        var station = (await builder.BuildAsync(["KSFO"], Defaults())).Stations.Single();
+        var station = (await builder.BuildAsync([K("KSFO")], Defaults())).Stations.Single();
 
         Assert.Equal("A", station.Letter);
         Assert.Equal(Now - TimeSpan.FromMinutes(10), station.Issued);
@@ -125,7 +125,7 @@ public class DatisPreviewTests
     public async Task An_airport_with_no_real_world_data_is_unavailable_with_a_reason()
     {
         var (builder, _, _) = Rig();
-        var station = (await builder.BuildAsync(["KXXX"], Defaults())).Stations.Single();
+        var station = (await builder.BuildAsync([K("KXXX")], Defaults())).Stations.Single();
 
         Assert.False(station.Available);
         Assert.Contains("KXXX", station.Problem);
@@ -136,7 +136,7 @@ public class DatisPreviewTests
     public async Task Data_that_is_too_old_is_not_used()
     {
         var (builder, _, _) = Rig(() => new([Entry("KSFO", Sfo, TimeSpan.FromHours(3))], false, null));
-        var station = (await builder.BuildAsync(["KSFO"], Defaults())).Stations.Single();
+        var station = (await builder.BuildAsync([K("KSFO")], Defaults())).Stations.Single();
 
         Assert.False(station.Available);
         Assert.Contains("too old", station.Problem);
@@ -151,9 +151,9 @@ public class DatisPreviewTests
             Entry("KMIA", "MIA DEP INFO B 1156Z. W. DEP RWY 9. NOTICE TO AIRMEN. B TWY CLSD. ...ADVS YOU HAVE INFO B.", TimeSpan.FromMinutes(5), "dep"),
         ], false, null));
 
-        var result = await builder.BuildAsync(["KMIA_D", "KMIA_A"], Defaults());
+        var result = await builder.BuildAsync([K("KMIA_D"), K("KMIA_A")], Defaults());
 
-        Assert.Equal(["KMIA_A", "KMIA_D"], result.Stations.Select(s => s.Station));
+        Assert.Equal([K("KMIA_A"), K("KMIA_D")], result.Stations.Select(s => s.Station));
         Assert.Equal("ARR RWY 8L.", result.Stations[0].Conditions.Trim());
         Assert.Equal("DEP RWY 9.", result.Stations[1].Conditions.Trim());
         Assert.Equal(["A", "B"], result.Stations.Select(s => s.Letter));
@@ -164,15 +164,15 @@ public class DatisPreviewTests
     {
         var (builder, datis, time) = Rig();
 
-        await builder.BuildAsync(["KSFO"], Defaults());
-        await builder.BuildAsync(["KSFO"], Defaults());
+        await builder.BuildAsync([K("KSFO")], Defaults());
+        await builder.BuildAsync([K("KSFO")], Defaults());
         Assert.Equal(1, datis.Calls);
 
         time.Current += DatisPreviewBuilder.CacheFor + TimeSpan.FromSeconds(1);
-        await builder.BuildAsync(["KSFO"], Defaults());
+        await builder.BuildAsync([K("KSFO")], Defaults());
         Assert.Equal(2, datis.Calls);
 
-        await builder.BuildAsync(["KSFO"], Defaults(), forceRefresh: true);
+        await builder.BuildAsync([K("KSFO")], Defaults(), forceRefresh: true);
         Assert.Equal(3, datis.Calls);
     }
 
@@ -180,8 +180,8 @@ public class DatisPreviewTests
     public async Task Changing_the_airports_settings_reformats_without_downloading_again()
     {
         var (builder, datis, _) = Rig();
-        var before = (await builder.BuildAsync(["KSFO"], Defaults())).Stations.Single();
-        var after = (await builder.BuildAsync(["KSFO"], new AirportRules(["flight-service-pointers"], new Dictionary<FrequencyRole, FrequencySetting>()))).Stations.Single();
+        var before = (await builder.BuildAsync([K("KSFO")], Defaults())).Stations.Single();
+        var after = (await builder.BuildAsync([K("KSFO")], new AirportRules(["flight-service-pointers"], new Dictionary<FrequencyRole, FrequencySetting>()))).Stations.Single();
 
         Assert.Equal(1, datis.Calls);
         Assert.NotEqual(before.Conditions, after.Conditions);
@@ -195,9 +195,9 @@ public class DatisPreviewTests
             ? new([Entry("KSFO", Sfo, TimeSpan.FromMinutes(10))], false, null)
             : new([Entry("KSFO", Sfo, TimeSpan.FromMinutes(10))], FromCache: true, "atis.info returned HTTP 503"));
 
-        await builder.BuildAsync(["KSFO"], Defaults());
+        await builder.BuildAsync([K("KSFO")], Defaults());
         time.Current += DatisPreviewBuilder.CacheFor + TimeSpan.FromSeconds(1);
-        var result = await builder.BuildAsync(["KSFO"], Defaults());
+        var result = await builder.BuildAsync([K("KSFO")], Defaults());
 
         Assert.True(result.FromCache);
         Assert.Equal("atis.info returned HTTP 503", result.FetchProblem);
@@ -209,13 +209,13 @@ public class DatisPreviewTests
     {
         var (builder, datis, time) = Rig(() => new([], FromCache: false, "Could not reach atis.info"));
 
-        var result = await builder.BuildAsync(["KSFO"], Defaults());
+        var result = await builder.BuildAsync([K("KSFO")], Defaults());
         Assert.Equal("Could not reach atis.info", result.FetchProblem);
         Assert.False(result.Stations.Single().Available);
 
         // A failure is retried soon, not after a minute.
         time.Current += DatisPreviewBuilder.FailureCacheFor + TimeSpan.FromSeconds(1);
-        await builder.BuildAsync(["KSFO"], Defaults());
+        await builder.BuildAsync([K("KSFO")], Defaults());
         Assert.Equal(2, datis.Calls);
     }
 
@@ -248,7 +248,7 @@ public class DatisPreviewTests
         var d = new ProfileDiscovery(_ => Task.FromResult<IReadOnlyList<VatisStation>>([
             new("1", "KMIA", "Arrival", ["D-ATIS"]), new("2", "KMIA", "Departure", ["D-ATIS"]), new("3", "KJFK", "Combined", [])]),
             TimeSpan.FromSeconds(30), TimeSpan.FromMilliseconds(50));
-        d.StationsFound += s => { lock (found) found.AddRange(s.Select(x => x.Key)); };
+        d.StationsFound += s => { lock (found) found.AddRange(s.Select(x => x.ToString())); };
 
         d.Start();
         var until = DateTime.UtcNow.AddSeconds(5);
