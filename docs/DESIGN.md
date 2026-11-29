@@ -23,7 +23,7 @@ The user is a controller working traffic. Their attention belongs to the radar a
 |---|---|---|
 | ENERGY | 1 | A tool on a second monitor during a session. It should look like part of Windows, not ask to be looked at. |
 | RHYTHM | 1 | Every page is the same kind of thing (a list, a summary, settings), so it uses the same layout. Uniform on purpose. |
-| MOTION | 1 | Hover and focus states, plus one 0.2 s entrance for message cards so a new message is noticed. Nothing else moves. |
+| MOTION | 1 | Hover and focus states, plus message cards that come in (0.2 s) so a new message is noticed and fade out (0.25 s) when they clear. Nothing else moves. |
 
 ## Identity
 
@@ -49,9 +49,9 @@ Every color is a named role in `src/VatisSync/Themes/Palette.Light.xaml`, with t
 - **Neutrals** for everything else. The sidebar and Settings window are a shade grayer than the main surface.
 - **Themes**: light, dark, and Windows High Contrast, which uses the colors the user chose in Windows whatever the app
   setting says. Dark colors are lighter versions of the same roles so they read on dark gray.
-- **Contrast**: text at least 4.5:1, marks and outlines at least 3:1, in every theme. `ThemeTests` checks the pairs
-  in use for the dark palette only; the light palette has no test yet. Still open: `ControlBorder`, the outline of
-  text boxes and lists, is about 2.2:1 in light and dark (audit 001, item 2).
+- **Contrast**: text at least 4.5:1, marks and outlines (including `ControlBorder`, the outline of text boxes, lists
+  and tabs) at least 3:1, in every theme. `ThemeTests` checks every pair in use for dark and light; in light it skips
+  the few pairs that use a Windows system color.
 
 ## Type
 
@@ -63,7 +63,7 @@ Every color is a named role in `src/VatisSync/Themes/Palette.Light.xaml`, with t
 | Status headline ("Up to date"), approval headline | Segoe UI | 18 SemiBold |
 | Page title (Overview, airport code) | Segoe UI | 22 SemiBold |
 | D-ATIS text, Log lines | Consolas | monospace, so the text reads exactly as vATIS gets it |
-| Icons | Segoe Fluent Icons, falling back to Segoe MDL2 Assets | 18 in the top bar and sidebar |
+| Icons | Segoe Fluent Icons, falling back to Segoe MDL2 Assets | 18 in the top bar and sidebar, 16 in message cards, 14 in the Start / Stop button, 13 in other buttons |
 
 Segoe UI because it is the Windows system font: the app should read like the rest of the desktop. Headings and
 labels are sentence case; no all-caps labels.
