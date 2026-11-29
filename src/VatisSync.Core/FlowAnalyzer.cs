@@ -28,12 +28,14 @@ public sealed record FlowSignature(IReadOnlyList<string> Runways, IReadOnlyList<
     public string DescribeChangeTo(FlowSignature next)
     {
         var parts = new List<string>();
-        if (!Runways.SequenceEqual(next.Runways)) parts.Add($"Runways {List(Runways)} → {List(next.Runways)}.");
-        if (!Approaches.SequenceEqual(next.Approaches)) parts.Add($"Approaches {List(Approaches)} → {List(next.Approaches)}.");
+        if (!Runways.SequenceEqual(next.Runways))
+            parts.Add(Messages.Get(Msg.ChangeRunways, new { from = List(Runways), to = List(next.Runways) }));
+        if (!Approaches.SequenceEqual(next.Approaches))
+            parts.Add(Messages.Get(Msg.ChangeApproaches, new { from = List(Approaches), to = List(next.Approaches) }));
         return string.Join(" ", parts);
     }
 
-    private static string List(IReadOnlyList<string> items) => items.Count == 0 ? "none" : string.Join(", ", items);
+    private static string List(IReadOnlyList<string> items) => items.Count == 0 ? Messages.Get(Msg.ChangeNone) : string.Join(", ", items);
 }
 
 /// <summary>

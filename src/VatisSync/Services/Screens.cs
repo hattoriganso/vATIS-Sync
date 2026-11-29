@@ -60,11 +60,11 @@ public static class Screens
 
     internal static IReadOnlyList<ScreenChoice> Choices(IReadOnlyList<ScreenArea> connected, string saved)
     {
-        var choices = new List<ScreenChoice> { new("", "Main screen") };
+        var choices = new List<ScreenChoice> { new("", Messages.Get(Msg.ScreenMain)) };
         choices.AddRange(connected.Select((s, i) => new ScreenChoice(s.DeviceName,
-            $"Screen {i + 1}, {s.Width} × {s.Height}{(s.IsPrimary ? " (main)" : "")}")));
+            Messages.Get(s.IsPrimary ? Msg.ScreenNumberedMain : Msg.ScreenNumbered, new { number = i + 1, width = s.Width, height = s.Height }))));
         if (!string.IsNullOrEmpty(saved) && connected.All(s => !string.Equals(s.DeviceName, saved, StringComparison.OrdinalIgnoreCase)))
-            choices.Add(new ScreenChoice(saved, "A screen that is not connected (using the main screen)"));
+            choices.Add(new ScreenChoice(saved, Messages.Get(Msg.ScreenMissing)));
         return choices;
     }
 }

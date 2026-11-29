@@ -22,7 +22,7 @@ public sealed record StationRow(StationStatus Station, string LastUpdated)
 /// <summary>The marker for the pinned first entry of the airport list: overall status and the log.</summary>
 public sealed class OverviewPage
 {
-    public string Title => "Overview";
+    public string Title => Messages.Get(Msg.WindowOverview);
 }
 
 /// <summary>One airport's page: its stations, and its rules and frequencies (the defaults, or its own copy).</summary>

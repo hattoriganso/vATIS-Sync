@@ -75,7 +75,7 @@ public class ReviewQueueTests
         Assert.Equal("KPHX: Runways 26 → 8.", ReviewQueue.StripText(queue.Items));
 
         _ = queue.RequestAsync(Request("KLAX"), CancellationToken.None);
-        Assert.Equal("2 airports waiting review", ReviewQueue.StripText(queue.Items));
+        Assert.Equal("2 airports are waiting for review", ReviewQueue.StripText(queue.Items));
     }
 
     [Fact]

@@ -71,8 +71,7 @@ public partial class App : Application
         _window.HiddenToTray += () =>
         {
             if (_vm.TakeTrayHint())
-                _tray?.ShowNotification("vATIS-Sync is still running",
-                    "It stays in the tray so syncing continues. Right-click the icon and choose Exit to quit.");
+                _tray?.ShowNotification(Messages.Get(Msg.TrayStillRunningTitle), Messages.Get(Msg.TrayStillRunning));
         };
         _window.ExitRequested += async () => await ExitAppAsync();
 
@@ -94,14 +93,14 @@ public partial class App : Application
     private void CreateTray()
     {
         var menu = new ContextMenu();
-        var open = new MenuItem { Header = "Open vATIS-Sync" };
+        var open = new MenuItem { Header = Messages.Get(Msg.TrayOpen) };
         open.Click += (_, _) => ShowWindow();
-        var review = new MenuItem { Header = "Review waiting changes" };
+        var review = new MenuItem { Header = Messages.Get(Msg.TrayReview) };
         review.Click += (_, _) => _prompt?.ReviewNext();
         menu.Opened += (_, _) => review.IsEnabled = _prompt?.HasWaiting == true;
-        var toggle = new MenuItem { Header = "Start / Stop" };
+        var toggle = new MenuItem { Header = Messages.Get(Msg.TrayStartStop) };
         toggle.Click += (_, _) => _vm!.StartStopCommand.Execute(null);
-        var exit = new MenuItem { Header = "Exit" };
+        var exit = new MenuItem { Header = Messages.Get(Msg.TrayExit) };
         exit.Click += async (_, _) => await ExitAppAsync();
         menu.Items.Add(open);
         menu.Items.Add(review);

@@ -135,6 +135,82 @@ public static class Msg
     public static readonly MessageKey AppUnexpectedNoFile = new("app.unexpected-no-file");
     public static readonly MessageKey AppUnexpectedLog = new("app.unexpected-log", "type", "message");
 
+    // The tray
+    public static readonly MessageKey TrayOpen = new("tray.open");
+    public static readonly MessageKey TrayReview = new("tray.review");
+    public static readonly MessageKey TrayStartStop = new("tray.start-stop");
+    public static readonly MessageKey TrayExit = new("tray.exit");
+    public static readonly MessageKey TrayStillRunningTitle = new("tray.still-running-title");
+    public static readonly MessageKey TrayStillRunning = new("tray.still-running");
+
+    // The review window
+    public static readonly MessageKey ApprovalTitle = new("approval.title", "airport");
+    public static readonly MessageKey ApprovalHeadline = new("approval.headline", "airport");
+    public static readonly MessageKey ApprovalDisregardSession = new("approval.disregard-session", "airport");
+    public static readonly MessageKey ApprovalHint = new("approval.hint", "airport");
+    public static readonly MessageKey ApprovalNow = new("approval.now");
+    public static readonly MessageKey ApprovalNew = new("approval.new");
+    public static readonly MessageKey ApprovalChanges = new("approval.changes");
+
+    // What changed
+    public static readonly MessageKey ChangeRunways = new("change.runways", "from", "to");
+    public static readonly MessageKey ChangeApproaches = new("change.approaches", "from", "to");
+    public static readonly MessageKey ChangeNone = new("change.none");
+    public static readonly MessageKey ChangeTextOnly = new("change.text-only");
+    public static readonly MessageKey ReviewStripSeveral = new("review.strip-several", "count");
+
+    // Choices in Settings
+    public static readonly MessageKey ChoiceApprovalRunways = new("choice.approval-runways");
+    public static readonly MessageKey ChoiceApprovalNever = new("choice.approval-never");
+    public static readonly MessageKey ChoiceCornerBottomRight = new("choice.corner-bottom-right");
+    public static readonly MessageKey ChoiceCornerBottomLeft = new("choice.corner-bottom-left");
+    public static readonly MessageKey ChoiceCornerTopRight = new("choice.corner-top-right");
+    public static readonly MessageKey ChoiceCornerTopLeft = new("choice.corner-top-left");
+    public static readonly MessageKey ChoiceThemeSystem = new("choice.theme-system");
+    public static readonly MessageKey ChoiceThemeLight = new("choice.theme-light");
+    public static readonly MessageKey ChoiceThemeDark = new("choice.theme-dark");
+    public static readonly MessageKey ChoiceFrequencyKeep = new("choice.frequency-keep");
+    public static readonly MessageKey ChoiceFrequencyRemove = new("choice.frequency-remove");
+    public static readonly MessageKey ChoiceFrequencyReplace = new("choice.frequency-replace");
+
+    // Positions
+    public static readonly MessageKey PositionClearanceDelivery = new("position.clearance-delivery");
+    public static readonly MessageKey PositionGround = new("position.ground");
+    public static readonly MessageKey PositionTower = new("position.tower");
+    public static readonly MessageKey PositionDeparture = new("position.departure");
+    public static readonly MessageKey PositionApproach = new("position.approach");
+    public static readonly MessageKey PositionRamp = new("position.ramp");
+    public static readonly MessageKey PositionMetering = new("position.metering");
+    public static readonly MessageKey PositionHelicopter = new("position.helicopter");
+    public static readonly MessageKey PositionOther = new("position.other");
+
+    // Screens
+    public static readonly MessageKey ScreenMain = new("screen.main");
+    public static readonly MessageKey ScreenNumbered = new("screen.numbered", "number", "width", "height");
+    public static readonly MessageKey ScreenNumberedMain = new("screen.numbered-main", "number", "width", "height");
+    public static readonly MessageKey ScreenMissing = new("screen.missing");
+
+    // The window
+    public static readonly MessageKey WindowOverview = new("window.overview");
+    public static readonly MessageKey WindowStart = new("window.start");
+    public static readonly MessageKey WindowStop = new("window.stop");
+    public static readonly MessageKey WindowNever = new("window.never");
+    public static readonly MessageKey DiscoveryRetry = new("discovery.retry");
+    public static readonly MessageKey DiscoveryRefresh = new("discovery.refresh");
+    public static readonly MessageKey ThemeSummary = new("theme.summary", "choice");
+    public static readonly MessageKey ThemeSummaryNowDark = new("theme.summary-now-dark", "choice");
+    public static readonly MessageKey ThemeSummaryNowLight = new("theme.summary-now-light", "choice");
+    public static readonly MessageKey ThemeSummaryHighContrast = new("theme.summary-high-contrast");
+
+    // Why atis.info could not be used
+    public static readonly MessageKey DatisHttp = new("datis.http", "status");
+    public static readonly MessageKey DatisTooBig = new("datis.too-big", "mb");
+    public static readonly MessageKey DatisTimeout = new("datis.timeout");
+    public static readonly MessageKey DatisUnreachable = new("datis.unreachable", "reason");
+    public static readonly MessageKey DatisApiError = new("datis.api-error", "error");
+    public static readonly MessageKey DatisUnexpected = new("datis.unexpected");
+    public static readonly MessageKey DatisUnreadable = new("datis.unreadable", "reason");
+
     /// <summary>Every key above (used by the test that checks them against the file).</summary>
     public static IReadOnlyList<MessageKey> All { get; } = typeof(Msg)
         .GetFields(BindingFlags.Public | BindingFlags.Static)

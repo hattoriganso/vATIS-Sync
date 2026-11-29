@@ -91,22 +91,23 @@ public sealed class FrequencySetEditor
 
     public static IReadOnlyList<FrequencyModeChoice> ModeChoices { get; } =
     [
-        new(FrequencyMode.Off, "Keep as is"),
-        new(FrequencyMode.Remove, "Remove"),
-        new(FrequencyMode.Override, "Replace with"),
+        new(FrequencyMode.Off, Messages.Get(Msg.ChoiceFrequencyKeep)),
+        new(FrequencyMode.Remove, Messages.Get(Msg.ChoiceFrequencyRemove)),
+        new(FrequencyMode.Override, Messages.Get(Msg.ChoiceFrequencyReplace)),
     ];
 
     private static readonly (FrequencyRole Role, string Name, string Example)[] Roles =
     [
-        (FrequencyRole.ClearanceDelivery, "Clearance delivery", "CTC CD ON 121.7"),
-        (FrequencyRole.Ground, "Ground", "GROUND CONTROL ON 121.9"),
-        (FrequencyRole.Tower, "Tower", "TWR FREQ 118.5"),
-        (FrequencyRole.Departure, "Departure", "DEPT FREQ IS 119.35"),
-        (FrequencyRole.Approach, "Approach", "ALL ARRS CTC APCH 124.0"),
-        (FrequencyRole.Ramp, "Ramp", "RAMP CONTROL OPEN 126.225"),
-        (FrequencyRole.Metering, "Metering", "CONTACT GND METERING ON 121.67"),
-        (FrequencyRole.Helicopter, "Helicopter control", "HELICOPTOR CONTROL OPEN ON 119.9"),
-        (FrequencyRole.Other, "Other (no position named)", "RWY 9 FREQ 123.9"),
+        // The examples are real D-ATIS wording, so they stay as written.
+        (FrequencyRole.ClearanceDelivery, Messages.Get(Msg.PositionClearanceDelivery), "CTC CD ON 121.7"),
+        (FrequencyRole.Ground, Messages.Get(Msg.PositionGround), "GROUND CONTROL ON 121.9"),
+        (FrequencyRole.Tower, Messages.Get(Msg.PositionTower), "TWR FREQ 118.5"),
+        (FrequencyRole.Departure, Messages.Get(Msg.PositionDeparture), "DEPT FREQ IS 119.35"),
+        (FrequencyRole.Approach, Messages.Get(Msg.PositionApproach), "ALL ARRS CTC APCH 124.0"),
+        (FrequencyRole.Ramp, Messages.Get(Msg.PositionRamp), "RAMP CONTROL OPEN 126.225"),
+        (FrequencyRole.Metering, Messages.Get(Msg.PositionMetering), "CONTACT GND METERING ON 121.67"),
+        (FrequencyRole.Helicopter, Messages.Get(Msg.PositionHelicopter), "HELICOPTOR CONTROL OPEN ON 119.9"),
+        (FrequencyRole.Other, Messages.Get(Msg.PositionOther), "RWY 9 FREQ 123.9"),
     ];
 
     public FrequencySetEditor(IReadOnlyDictionary<FrequencyRole, FrequencySetting> settings, Action changed)

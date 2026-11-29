@@ -31,23 +31,22 @@ public partial class ApprovalWindow : Window
         ThemeService.Instance.Attach(this);
         MinHeight = Math.Min(MinHeight, SystemParameters.WorkArea.Height - 24);
         MaxHeight = Math.Min(MaxHeight, SystemParameters.WorkArea.Height - 24);
-        Title = $"Approve ATIS change - {request.Airport}";
+        Title = Messages.Get(Msg.ApprovalTitle, new { airport = request.Airport });
         var several = request.Changes.Count > 1;
 
         // A question is only ever asked for a runway change. With one station the line under the headline says how; with
         // several, the detail goes above each station's own pair of texts instead.
-        Headline.Text = $"{request.Airport}: runways changed";
+        Headline.Text = Messages.Get(Msg.ApprovalHeadline, new { airport = request.Airport });
         var only = request.Changes[0];
         Summary.Text = several ? "" : only.CurrentFlow.DescribeChangeTo(only.NewFlow);
         Summary.Visibility = several ? Visibility.Collapsed : Visibility.Visible;
-        MuteButton.Content = $"Disregard {request.Airport} for this session";
-        Hint.Text = "Disregard leaves vATIS as it is. You will be asked again only if the real-world ATIS changes again. " +
-                    $"Disregarding {request.Airport} for this session stops the questions about it until you stop and restart the sync.";
+        MuteButton.Content = Messages.Get(Msg.ApprovalDisregardSession, new { airport = request.Airport });
+        Hint.Text = Messages.Get(Msg.ApprovalHint, new { airport = request.Airport });
 
         foreach (var change in request.Changes) Sections.Children.Add(BuildSection(change, several));
 
         // With one station each box scrolls by itself; with several, the window's own scroller does.
-        if (several) MakeTextStop(Scroller, "Changes", "");
+        if (several) MakeTextStop(Scroller, Messages.Get(Msg.ApprovalChanges), "");
         else Scroller.Focusable = false;
 
         // Nothing is focused except the text itself, so Enter and Space do nothing here (arrow keys scroll). Esc is Disregard.
@@ -75,8 +74,8 @@ public partial class ApprovalWindow : Window
         panes.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         panes.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
         panes.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        var left = Pane("Now in vATIS", oldWords, "ErrorText", "ErrorWash", scrolls: !several);
-        var right = Pane("New (from the real-world D-ATIS)", newWords, "SuccessText", "SuccessWash", scrolls: !several);
+        var left = Pane(Messages.Get(Msg.ApprovalNow), oldWords, "ErrorText", "ErrorWash", scrolls: !several);
+        var right = Pane(Messages.Get(Msg.ApprovalNew), newWords, "SuccessText", "SuccessWash", scrolls: !several);
         Grid.SetColumn(right, 2);
         panes.Children.Add(left);
         panes.Children.Add(right);

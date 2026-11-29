@@ -42,10 +42,10 @@ public sealed class DatisFetcher : IDatisSource
             using var response = await _http.GetAsync(_url, HttpCompletionOption.ResponseHeadersRead, limit.Token)
                 .ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
-                return Failed($"atis.info returned HTTP {(int)response.StatusCode}");
+                return Failed(Messages.Get(Msg.DatisHttp, new { status = (int)response.StatusCode }));
 
             var body = await ReadLimitedAsync(response.Content, limit.Token).ConfigureAwait(false);
-            if (body is null) return Failed($"atis.info sent more than {MaxResponseBytes / 1_000_000} MB, which is not an ATIS list");
+            if (body is null) return Failed(Messages.Get(Msg.DatisTooBig, new { mb = MaxResponseBytes / 1_000_000 }));
             var entries = Parse(body, out var error);
             if (entries is null) return Failed(error!);
 
@@ -58,11 +58,11 @@ public sealed class DatisFetcher : IDatisSource
         }
         catch (OperationCanceledException)
         {
-            return Failed("Timed out contacting atis.info");
+            return Failed(Messages.Get(Msg.DatisTimeout));
         }
         catch (Exception ex) when (ex is HttpRequestException or IOException)
         {
-            return Failed($"Could not reach atis.info: {ex.Message}");
+            return Failed(Messages.Get(Msg.DatisUnreachable, new { reason = ex.Message }));
         }
     }
 
@@ -101,8 +101,8 @@ public sealed class DatisFetcher : IDatisSource
                 // The API reports problems as {"error": "..."}.
                 error = doc.RootElement.ValueKind == JsonValueKind.Object &&
                         doc.RootElement.TryGetProperty("error", out var e)
-                    ? $"atis.info error: {e}"
-                    : "Unexpected response from atis.info";
+                    ? Messages.Get(Msg.DatisApiError, new { error = e.ToString() })
+                    : Messages.Get(Msg.DatisUnexpected);
                 return null;
             }
 
@@ -121,7 +121,7 @@ public sealed class DatisFetcher : IDatisSource
         }
         catch (JsonException ex)
         {
-            error = $"Could not read atis.info response: {ex.Message}";
+            error = Messages.Get(Msg.DatisUnreadable, new { reason = ex.Message });
             return null;
         }
     }

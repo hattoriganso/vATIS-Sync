@@ -57,7 +57,7 @@ public sealed record StationChange(
     /// <summary>"Runways 26 → 8." for a runway change; "The ATIS text changed." for any other.</summary>
     public string Summary => FlowChanged
         ? CurrentFlow.DescribeChangeTo(NewFlow)
-        : "The ATIS text changed.";
+        : Messages.Get(Msg.ChangeTextOnly);
 }
 
 /// <summary>

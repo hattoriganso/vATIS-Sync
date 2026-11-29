@@ -79,6 +79,6 @@ public sealed class ReviewQueue : IUpdateApprover
     {
         0 => "",
         1 => $"{waiting[0].Airport}: {waiting[0].Request.FlowSummary}",
-        var n => $"{n} airports waiting review",
+        var n => Messages.Get(Msg.ReviewStripSeveral, new { count = n }),
     };
 }

@@ -30,23 +30,23 @@ public sealed partial class MainViewModel : ObservableObject
 
     public static IReadOnlyList<ApprovalChoice> ApprovalChoices { get; } =
     [
-        new(ApprovalMode.RunwayChanges, "Ask me when the runways change"),
-        new(ApprovalMode.Never, "Apply runway changes automatically"),
+        new(ApprovalMode.RunwayChanges, Messages.Get(Msg.ChoiceApprovalRunways)),
+        new(ApprovalMode.Never, Messages.Get(Msg.ChoiceApprovalNever)),
     ];
 
     public static IReadOnlyList<CornerChoice> CornerChoices { get; } =
     [
-        new(ScreenCorner.BottomRight, "Bottom right"),
-        new(ScreenCorner.BottomLeft, "Bottom left"),
-        new(ScreenCorner.TopRight, "Top right"),
-        new(ScreenCorner.TopLeft, "Top left"),
+        new(ScreenCorner.BottomRight, Messages.Get(Msg.ChoiceCornerBottomRight)),
+        new(ScreenCorner.BottomLeft, Messages.Get(Msg.ChoiceCornerBottomLeft)),
+        new(ScreenCorner.TopRight, Messages.Get(Msg.ChoiceCornerTopRight)),
+        new(ScreenCorner.TopLeft, Messages.Get(Msg.ChoiceCornerTopLeft)),
     ];
 
     public static IReadOnlyList<ThemeChoice> ThemeChoices { get; } =
     [
-        new(ThemePreference.System, "Match Windows"),
-        new(ThemePreference.Light, "Light"),
-        new(ThemePreference.Dark, "Dark"),
+        new(ThemePreference.System, Messages.Get(Msg.ChoiceThemeSystem)),
+        new(ThemePreference.Light, Messages.Get(Msg.ChoiceThemeLight)),
+        new(ThemePreference.Dark, Messages.Get(Msg.ChoiceThemeDark)),
     ];
 
     public static IReadOnlyList<FrequencyModeChoice> FrequencyModeChoices => FrequencySetEditor.ModeChoices;
@@ -217,7 +217,7 @@ public sealed partial class MainViewModel : ObservableObject
     private int _loggedFailures;      // failed attempts already written to the log in this run of failures
 
     [ObservableProperty] private string _discoveryText = Messages.Get(Msg.DiscoverySearching);
-    [ObservableProperty] private string _discoveryButtonText = "Retry now";
+    [ObservableProperty] private string _discoveryButtonText = Messages.Get(Msg.DiscoveryRetry);
     /// <summary>True once the vATIS profile has been read; the sidebar shows a green dot for it, amber while still looking.</summary>
     [ObservableProperty] private bool _discoveryFound;
 
@@ -247,7 +247,7 @@ public sealed partial class MainViewModel : ObservableObject
             case DiscoveryPhase.Waiting:
                 var seconds = Math.Max(1, (int)Math.Ceiling(state.Remaining.TotalSeconds));
                 DiscoveryText = Messages.Get(Msg.DiscoveryWaiting, new { seconds });
-                DiscoveryButtonText = "Retry now";
+                DiscoveryButtonText = Messages.Get(Msg.DiscoveryRetry);
                 var bar = Messages.Get(Msg.DiscoveryWaitingBar, new { seconds });
                 if (state.Failures > _loggedFailures) // the first tick after each failed attempt: log every attempt, once
                 {
@@ -267,7 +267,7 @@ public sealed partial class MainViewModel : ObservableObject
                 _discoveryAnnounced = false;
                 _notices.Resolve(Discovery);
                 DiscoveryText = Messages.Get(Msg.DiscoveryFound);
-                DiscoveryButtonText = "Refresh";
+                DiscoveryButtonText = Messages.Get(Msg.DiscoveryRefresh);
                 break;
         }
     }
@@ -366,9 +366,9 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _isRunning;
     [ObservableProperty] private string _headline = "";
     [ObservableProperty] private string _detail = "";
-    [ObservableProperty] private string _lastSync = "Never";
+    [ObservableProperty] private string _lastSync = Messages.Get(Msg.WindowNever);
     [ObservableProperty] private string _nextSync = "";
-    [ObservableProperty] private string _startStopText = "Start";
+    [ObservableProperty] private string _startStopText = Messages.Get(Msg.WindowStart);
     [ObservableProperty] private string _settingsNote = "";
 
     /// <summary>The "applies next time you press Start" note also shows as a banner, so the header never grows and moves the page.</summary>
@@ -411,9 +411,10 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>For the quick switch's tooltip and screen reader name.</summary>
     public string ThemeSummary => ShownTheme == ThemeMode.HighContrast
-        ? "Appearance: Windows High Contrast is on, so the app uses your Windows colors"
-        : $"Appearance: {ThemeChoices.First(c => c.Value == Theme).Label}" +
-          (Theme == ThemePreference.System ? $" (now {(ShownTheme == ThemeMode.Dark ? "dark" : "light")})" : "");
+        ? Messages.Get(Msg.ThemeSummaryHighContrast)
+        : Messages.Get(Theme != ThemePreference.System ? Msg.ThemeSummary
+            : ShownTheme == ThemeMode.Dark ? Msg.ThemeSummaryNowDark : Msg.ThemeSummaryNowLight,
+            new { choice = ThemeChoices.First(c => c.Value == Theme).Label });
     [ObservableProperty] private bool _startSyncOnLaunch;
     [ObservableProperty] private bool _startWithWindows;
     [ObservableProperty] private bool _startMinimized;
@@ -589,9 +590,9 @@ public sealed partial class MainViewModel : ObservableObject
     private void ApplyStatus(SyncStatus s)
     {
         IsRunning = s.Phase != SyncPhase.Stopped;
-        StartStopText = IsRunning ? "Stop" : "Start";
+        StartStopText = Messages.Get(IsRunning ? Msg.WindowStop : Msg.WindowStart);
         (Headline, Detail) = Describe(s);
-        LastSync = s.LastSync is { } l ? l.ToLocalTime().ToString("HH:mm:ss") : "Never";
+        LastSync = s.LastSync is { } l ? l.ToLocalTime().ToString("HH:mm:ss") : Messages.Get(Msg.WindowNever);
         NextSync = s.NextSync is { } n && s.Phase == SyncPhase.Idle ? n.ToLocalTime().ToString("HH:mm:ss") : "";
 
         var rows = s.Stations.Select(st => new StationRow(

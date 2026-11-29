@@ -245,5 +245,86 @@
   "app.unexpected-no-file": "Something went wrong, but vATIS-Sync kept running.",
 
   // Log, with the technical details.   {type}, {message}
-  "app.unexpected-log": "Unexpected error ({type}): {message}"
+  "app.unexpected-log": "Unexpected error ({type}): {message}",
+
+  // The tray icon's menu, and the notification the first time closing the window keeps the app in the tray
+  "tray.open": "Open vATIS-Sync",
+  "tray.review": "Review waiting changes",
+  "tray.start-stop": "Start / Stop",
+  "tray.exit": "Exit",
+  "tray.still-running-title": "vATIS-Sync is still running",
+  "tray.still-running": "It stays in the tray so syncing continues. Right-click the icon and choose Exit to quit.",
+
+  // The window that shows a runway change for review.   {airport}
+  "approval.title": "Approve ATIS change - {airport}",
+  "approval.headline": "{airport}: runways changed",
+  "approval.disregard-session": "Disregard {airport} for this session",
+  "approval.hint": "Disregard leaves vATIS as it is. You will be asked again only if the real-world ATIS changes again. Disregarding {airport} for this session stops the questions about it until you stop and restart the sync.",
+  "approval.now": "Now in vATIS",
+  "approval.new": "New (from the real-world D-ATIS)",
+  // What a screen reader calls the scrolling list when several stations change
+  "approval.changes": "Changes",
+
+  // What changed, in the review window, the strip and the Log.   {from}, {to} are lists such as "26L, 26R" or "none"
+  "change.runways": "Runways {from} → {to}.",
+  "change.approaches": "Approaches {from} → {to}.",
+  "change.none": "none",
+  "change.text-only": "The ATIS text changed.",
+
+  // The corner strip, when more than one airport is waiting.   {count}
+  "review.strip-several": "{count} airports are waiting for review",
+
+  // Choices in Settings
+  "choice.approval-runways": "Ask me when the runways change",
+  "choice.approval-never": "Apply runway changes automatically",
+  "choice.corner-bottom-right": "Bottom right",
+  "choice.corner-bottom-left": "Bottom left",
+  "choice.corner-top-right": "Top right",
+  "choice.corner-top-left": "Top left",
+  "choice.theme-system": "Match Windows",
+  "choice.theme-light": "Light",
+  "choice.theme-dark": "Dark",
+  "choice.frequency-keep": "Keep as is",
+  "choice.frequency-remove": "Remove",
+  "choice.frequency-replace": "Replace with",
+
+  // The positions in the frequency settings (and in the Summary's warning about a frequency)
+  "position.clearance-delivery": "Clearance delivery",
+  "position.ground": "Ground",
+  "position.tower": "Tower",
+  "position.departure": "Departure",
+  "position.approach": "Approach",
+  "position.ramp": "Ramp",
+  "position.metering": "Metering",
+  "position.helicopter": "Helicopter control",
+  "position.other": "Other (no position named)",
+
+  // The screen picker for the review strip.   {number}, {width}, {height}
+  "screen.main": "Main screen",
+  "screen.numbered": "Screen {number}, {width} × {height}",
+  "screen.numbered-main": "Screen {number}, {width} × {height} (main)",
+  "screen.missing": "A screen that is not connected (using the main screen)",
+
+  // The window's top bar and left panel
+  "window.overview": "Overview",
+  "window.start": "Start",
+  "window.stop": "Stop",
+  "window.never": "Never",
+  "discovery.retry": "Retry now",
+  "discovery.refresh": "Refresh",
+
+  // The tooltip and screen reader name of the light / dark switch.   {choice} is one of the theme choices above
+  "theme.summary": "Appearance: {choice}",
+  "theme.summary-now-dark": "Appearance: {choice} (now dark)",
+  "theme.summary-now-light": "Appearance: {choice} (now light)",
+  "theme.summary-high-contrast": "Appearance: Windows High Contrast is on, so the app uses your Windows colors",
+
+  // Why the real-world D-ATIS could not be downloaded; shown inside the messages about it.   {status}, {mb}, {reason}, {error}
+  "datis.http": "atis.info returned HTTP {status}",
+  "datis.too-big": "atis.info sent more than {mb} MB, which is not an ATIS list",
+  "datis.timeout": "Timed out contacting atis.info",
+  "datis.unreachable": "Could not reach atis.info: {reason}",
+  "datis.api-error": "atis.info error: {error}",
+  "datis.unexpected": "Unexpected response from atis.info",
+  "datis.unreadable": "Could not read atis.info response: {reason}"
 }
