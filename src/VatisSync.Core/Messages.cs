@@ -43,9 +43,13 @@ public static class Msg
     public static readonly MessageKey SummaryAgeNow = new("summary.age-now");
     public static readonly MessageKey SummaryAgeMinutes = new("summary.age-minutes", "count");
     public static readonly MessageKey SummaryAgeHours = new("summary.age-hours", "count");
-    public static readonly MessageKey SummaryStatusConnected = new("summary.status-connected");
-    public static readonly MessageKey SummaryStatusSynced = new("summary.status-synced", "time");
-    public static readonly MessageKey SummaryStatusReady = new("summary.status-ready");
+    public static readonly MessageKey SummaryStatusReview = new("summary.status-review");
+    public static readonly MessageKey SummaryStatusDisregarded = new("summary.status-disregarded");
+    public static readonly MessageKey SummaryStatusLiveNoDatis = new("summary.status-live-no-datis");
+    public static readonly MessageKey SummaryStatusLive = new("summary.status-live");
+    public static readonly MessageKey SummaryStatusOffline = new("summary.status-offline", "time");
+    public static readonly MessageKey SummaryStatusOfflineNoDatis = new("summary.status-offline-no-datis");
+    public static readonly MessageKey SummaryStatusNotStarted = new("summary.status-not-started");
     public static readonly MessageKey SummaryNote = new("summary.note");
     public static readonly MessageKey SummaryNothing = new("summary.nothing");
     public static readonly MessageKey SummaryFrequencyIgnored = new("summary.frequency-ignored", "position", "problem");
@@ -58,27 +62,28 @@ public static class Msg
     public static readonly MessageKey FrequencyNotAChannel = new("frequency.not-a-channel", "value");
 
     // The status word under each airport in the list
-    public static readonly MessageKey AirportReady = new("airport.ready");
-    public static readonly MessageKey AirportSynced = new("airport.synced");
-    public static readonly MessageKey AirportConnected = new("airport.connected");
-    public static readonly MessageKey AirportStale = new("airport.stale");
-    public static readonly MessageKey AirportDesynced = new("airport.desynced");
+    public static readonly MessageKey AirportNotStarted = new("airport.not-started");
+    public static readonly MessageKey AirportOffline = new("airport.offline");
+    public static readonly MessageKey AirportLive = new("airport.live");
     public static readonly MessageKey AirportNoDatis = new("airport.no-datis");
+    public static readonly MessageKey AirportDisregarded = new("airport.disregarded");
     public static readonly MessageKey AirportReview = new("airport.review");
-    public static readonly MessageKey AirportStaleTip = new("airport.stale-tip");
+    public static readonly MessageKey AirportNotInProfile = new("airport.not-in-profile");
+    public static readonly MessageKey AirportNotInProfileTip = new("airport.not-in-profile-tip");
     public static readonly MessageKey AirportReviewTip = new("airport.review-tip");
-    public static readonly MessageKey AirportDesyncedTip = new("airport.desynced-tip");
-    public static readonly MessageKey AirportNoDatisTip = new("airport.no-datis-tip");
+    public static readonly MessageKey AirportDisregardedTip = new("airport.disregarded-tip");
+    public static readonly MessageKey AirportLiveNoDatisTip = new("airport.live-no-datis-tip");
+    public static readonly MessageKey AirportOfflineNoDatisTip = new("airport.offline-no-datis-tip");
 
     // The stations table on the Overview
     public static readonly MessageKey StationConnected = new("station.connected");
     public static readonly MessageKey StationNotConnected = new("station.not-connected");
     public static readonly MessageKey StationLive = new("station.live");
     public static readonly MessageKey StationNoDatis = new("station.no-datis");
-    public static readonly MessageKey StationDesynced = new("station.desynced");
+    public static readonly MessageKey StationDisregarded = new("station.disregarded");
     public static readonly MessageKey StationReview = new("station.review");
     public static readonly MessageKey StationReviewTip = new("station.review-tip");
-    public static readonly MessageKey StationDesyncedTip = new("station.desynced-tip");
+    public static readonly MessageKey StationDisregardedTip = new("station.disregarded-tip");
 
     // Status line
     public static readonly MessageKey StatusStoppedHeadline = new("status.stopped.headline");

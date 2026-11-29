@@ -272,23 +272,23 @@
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsStale}" Value="True">
                                                             <Setter Property="Foreground" Value="{DynamicResource WarningText}"/>
-                                                            <Setter Property="ToolTip" Value="{Binding StaleTip}"/>
+                                                            <Setter Property="ToolTip" Value="{Binding NotInProfileTip}"/>
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
                                             </TextBlock.Style>
                                         </TextBlock>
-                                        <!-- Colour by state; the words and tooltips come from StationStateText. Stale is last so it wins. -->
+                                        <!-- Colour by state; the words and tooltips come from StationStateText. Not in profile is last so it wins. -->
                                         <TextBlock Text="{Binding StatusText}" ToolTip="{Binding StatusTip}" FontSize="12">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
                                                     <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
                                                     <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding State}" Value="Connected">
+                                                        <DataTrigger Binding="{Binding State}" Value="Live">
                                                             <Setter Property="Foreground" Value="{DynamicResource SuccessText}"/>
                                                             <Setter Property="FontWeight" Value="SemiBold"/>
                                                         </DataTrigger>
-                                                        <DataTrigger Binding="{Binding State}" Value="Synced">
+                                                        <DataTrigger Binding="{Binding State}" Value="Offline">
                                                             <Setter Property="Foreground" Value="{DynamicResource AccentText}"/>
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding NeedsAttention}" Value="True">
@@ -466,7 +466,7 @@
                                                         <DataTrigger Binding="{Binding State}" Value="Review">
                                                             <Setter Property="FontWeight" Value="SemiBold"/>
                                                         </DataTrigger>
-                                                        <DataTrigger Binding="{Binding State}" Value="Desynced">
+                                                        <DataTrigger Binding="{Binding State}" Value="Disregarded">
                                                             <Setter Property="FontWeight" Value="SemiBold"/>
                                                         </DataTrigger>
                                                     </Style.Triggers>

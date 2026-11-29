@@ -73,11 +73,12 @@ public sealed record StationStatus(
     /// <summary>Where the station stands: the one place its flags are turned into a state.</summary>
     public StationState State =>
         AwaitingReview ? StationState.Review
-        : Desynced ? StationState.Desynced
-        : Connected && !DatisAvailable ? StationState.NoDatis
-        : Connected ? StationState.Connected
-        : Written ? StationState.Synced
-        : StationState.Ready;
+        : Desynced ? StationState.Disregarded
+        : Connected && !DatisAvailable ? StationState.LiveNoDatis
+        : Connected ? StationState.Live
+        : Written ? StationState.Offline
+        : !DatisAvailable ? StationState.OfflineNoDatis
+        : StationState.NotStarted;
 }
 
 public sealed record SyncStatus(

@@ -102,7 +102,7 @@ public sealed partial class AirportViewModel : ObservableObject
 
     public string? StatusTip => StationStateText.AirportTip(State, IsStale);
 
-    public static string StaleTip => StationStateText.StaleTip;
+    public static string NotInProfileTip => StationStateText.NotInProfileTip;
 
     /// <summary>What a screen reader says for the airport's row in the list, such as "KABQ, Ready".</summary>
     public override string ToString() => $"{Icao}, {StatusText}";
