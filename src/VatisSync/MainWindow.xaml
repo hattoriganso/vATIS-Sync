@@ -197,7 +197,7 @@
                         </Grid>
                     </Button>
 
-                    <TextBlock DockPanel.Dock="Top" Text="AIRPORTS" FontSize="12" FontWeight="SemiBold"
+                    <TextBlock DockPanel.Dock="Top" Text="Airports" FontSize="12" FontWeight="SemiBold"
                                Style="{StaticResource Hint}" Margin="21,18,8,4"/>
 
                     <!-- Where the airports come from: the open vATIS profile -->
