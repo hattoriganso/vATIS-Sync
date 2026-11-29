@@ -15,6 +15,8 @@ public sealed class LocalReplacementStore : IReplacementSource
 {
     private readonly string? _userFilePath;
 
+    // The sync asks from its own thread and the Summary from the window's, so the file is re-read under a lock.
+    private readonly object _lock = new();
     private (DateTime WriteTimeUtc, long Length)? _userFileStamp;
     private Dictionary<string, ReplacementRules> _user = new(StringComparer.OrdinalIgnoreCase);
 
@@ -30,17 +32,22 @@ public sealed class LocalReplacementStore : IReplacementSource
     public Task<IReadOnlyDictionary<string, ReplacementRules>> GetAsync(
         IEnumerable<string> airports, CancellationToken ct = default)
     {
-        ReloadUserFileIfChanged();
-
         var result = new Dictionary<string, ReplacementRules>(StringComparer.OrdinalIgnoreCase);
-        foreach (var a in airports.Distinct(StringComparer.OrdinalIgnoreCase))
-            if (_user.TryGetValue(a, out var rules)) result[a] = rules;
+        string? warning;
+        lock (_lock)
+        {
+            warning = ReloadUserFileIfChanged();
+            foreach (var a in airports.Distinct(StringComparer.OrdinalIgnoreCase))
+                if (_user.TryGetValue(a, out var rules)) result[a] = rules;
+        }
+        if (warning is not null) Warning?.Invoke(warning); // outside the lock: a listener never holds up the store
         return Task.FromResult<IReadOnlyDictionary<string, ReplacementRules>>(result);
     }
 
-    private void ReloadUserFileIfChanged()
+    /// <summary>Re-reads the file if its time or size changed. Returns a warning for the user, once per bad edit.</summary>
+    private string? ReloadUserFileIfChanged()
     {
-        if (_userFilePath is null) return;
+        if (_userFilePath is null) return null;
 
         (DateTime, long)? stamp = null;
         try
@@ -50,7 +57,7 @@ public sealed class LocalReplacementStore : IReplacementSource
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
 
-        if (stamp == _userFileStamp) return;
+        if (stamp == _userFileStamp) return null;
         _userFileStamp = stamp;
 
         if (stamp is null)
@@ -62,20 +69,16 @@ public sealed class LocalReplacementStore : IReplacementSource
         {
             try
             {
-                var parsed = Parse(File.ReadAllText(_userFilePath));
-                if (parsed is null)
-                {
-                    Warning?.Invoke(Messages.Get(Msg.RulesInvalidFile, new { path = _userFilePath }));
-                    return; // keep the last good user rules
-                }
+                var parsed = Parse(ReadSharing(_userFilePath));
+                if (parsed is null) return Messages.Get(Msg.RulesInvalidFile, new { path = _userFilePath }); // keep the last good rules
                 _user = parsed;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                Warning?.Invoke(Messages.Get(Msg.RulesReadFailed, new { path = _userFilePath, reason = ex.Message }));
-                return;
+                return Messages.Get(Msg.RulesReadFailed, new { path = _userFilePath, reason = ex.Message });
             }
         }
+        return null;
     }
 
     /// <summary>Returns null if the JSON isn't a valid rules file.</summary>
@@ -104,6 +107,27 @@ public sealed class LocalReplacementStore : IReplacementSource
         catch (JsonException)
         {
             return null;
+        }
+    }
+
+    /// <summary>
+    /// Reads the file without ever stopping the user's editor from saving it, and tries again briefly if the editor has it
+    /// open for writing at that moment.
+    /// </summary>
+    private static string ReadSharing(string path)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                using var reader = new StreamReader(stream);
+                return reader.ReadToEnd();
+            }
+            catch (IOException) when (attempt < 3 && File.Exists(path))
+            {
+                Thread.Sleep(50);
+            }
         }
     }
 }

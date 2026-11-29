@@ -127,6 +127,44 @@ public class LocalReplacementStoreTests : TempDirTests
     }
 
     [Fact]
+    public async Task The_sync_and_the_summary_can_ask_at_the_same_time_while_the_file_changes()
+    {
+        var store = Store();
+        var warnings = 0;
+        store.Warning += _ => Interlocked.Increment(ref warnings);
+        using var stop = new CancellationTokenSource();
+        var readers = Enumerable.Range(0, 8).Select(_ => Task.Run(async () =>
+        {
+            while (!stop.IsCancellationRequested)
+            {
+                var rules = await store.GetAsync(["KSFO", "KOAK"]);
+                if (rules.TryGetValue("KSFO", out var r)) Assert.NotEmpty(r);
+            }
+        })).ToList();
+
+        // Like an editor saving: each save gets a new time, so the store sees a change every time.
+        void Save(string content, DateTime at)
+        {
+            Write("user/replacements.json", content);
+            File.SetLastWriteTimeUtc(UserFile, at);
+        }
+
+        for (var i = 0; i < 20; i++)
+        {
+            Save("{\"replacements\":{\"KSFO\":{\"A" + i + "\":\"\"}}}", new DateTime(2026, 1, 1).AddMinutes(i));
+            await Task.Delay(5);
+        }
+        await Task.Delay(50); // every reader has seen the last good save
+        Save("{ broken", new DateTime(2026, 2, 1));
+        await Task.Delay(50);
+
+        stop.Cancel();
+        await Task.WhenAll(readers); // none of them threw, and the store never stopped a save
+        Assert.True(warnings >= 1); // the bad edit was reported (a save caught half-written may add one)
+        Assert.Equal("A19", Assert.Single(await Rules(store, "KSFO")).Key); // the last good copy
+    }
+
+    [Fact]
     public async Task Fixing_a_broken_user_file_recovers()
     {
         Write("user/replacements.json", "{ broken");

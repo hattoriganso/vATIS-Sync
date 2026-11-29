@@ -42,7 +42,7 @@ public class DatisPreviewTests
     {
         var time = new FakeTime();
         var datis = new FakeDatis(next ?? (() => new([Entry("KSFO", Sfo, TimeSpan.FromMinutes(10))], false, null)));
-        return (new DatisPreviewBuilder(datis, new FakeReplacements(local), time), datis, time);
+        return (new DatisPreviewBuilder(new DatisCache(datis, time), new FakeReplacements(local), time), datis, time);
     }
 
     private static string Joined(IEnumerable<DiffSegment> segments, DiffKind kind) =>
@@ -168,12 +168,32 @@ public class DatisPreviewTests
         await builder.BuildAsync([K("KSFO")], Defaults());
         Assert.Equal(1, datis.Calls);
 
-        time.Current += DatisPreviewBuilder.CacheFor + TimeSpan.FromSeconds(1);
+        time.Current += DatisCache.CacheFor + TimeSpan.FromSeconds(1);
         await builder.BuildAsync([K("KSFO")], Defaults());
         Assert.Equal(2, datis.Calls);
 
         await builder.BuildAsync([K("KSFO")], Defaults(), forceRefresh: true);
         Assert.Equal(3, datis.Calls);
+    }
+
+    [Fact]
+    public async Task The_sync_downloads_every_time_and_the_summary_reuses_its_download()
+    {
+        var time = new FakeTime();
+        var datis = new FakeDatis(() => new([Entry("KSFO", Sfo, TimeSpan.FromMinutes(10))], false, null));
+        var cache = new DatisCache(datis, time);
+        var builder = new DatisPreviewBuilder(cache, new FakeReplacements(), time);
+
+        await cache.FetchAsync(); // the sync's refreshes
+        time.Current += TimeSpan.FromSeconds(20);
+        await cache.FetchAsync();
+        Assert.Equal(2, datis.Calls);
+
+        time.Current += TimeSpan.FromSeconds(30);
+        var shown = await builder.BuildAsync([K("KSFO")], Defaults());
+        Assert.Equal(2, datis.Calls); // nothing new downloaded for the Summary
+        Assert.Equal(time.Current - TimeSpan.FromSeconds(30), shown.FetchedAt);
+        Assert.True(shown.Stations.Single().Available);
     }
 
     [Fact]
@@ -196,7 +216,7 @@ public class DatisPreviewTests
             : new([Entry("KSFO", Sfo, TimeSpan.FromMinutes(10))], FromCache: true, "atis.info returned HTTP 503"));
 
         await builder.BuildAsync([K("KSFO")], Defaults());
-        time.Current += DatisPreviewBuilder.CacheFor + TimeSpan.FromSeconds(1);
+        time.Current += DatisCache.CacheFor + TimeSpan.FromSeconds(1);
         var result = await builder.BuildAsync([K("KSFO")], Defaults());
 
         Assert.True(result.FromCache);
@@ -214,7 +234,7 @@ public class DatisPreviewTests
         Assert.False(result.Stations.Single().Available);
 
         // A failure is retried soon, not after a minute.
-        time.Current += DatisPreviewBuilder.FailureCacheFor + TimeSpan.FromSeconds(1);
+        time.Current += DatisCache.FailureCacheFor + TimeSpan.FromSeconds(1);
         await builder.BuildAsync([K("KSFO")], Defaults());
         Assert.Equal(2, datis.Calls);
     }

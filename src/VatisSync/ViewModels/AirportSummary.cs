@@ -108,7 +108,7 @@ public sealed partial class AirportSummary : ObservableObject
     /// <summary>Builds the summary if it has never been built, something changed, or the data is a minute old. Otherwise does nothing.</summary>
     public void EnsureFresh()
     {
-        var stale = _builtAt is null || _now() - _builtAt > DatisPreviewBuilder.CacheFor;
+        var stale = _builtAt is null || _now() - _builtAt > DatisCache.CacheFor;
         if (_dirty || stale) _ = RefreshAsync(force: false);
     }
 

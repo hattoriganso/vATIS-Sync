@@ -32,7 +32,6 @@ public partial class App : Application
         if (Environment.GetEnvironmentVariable("VATISSYNC_NO_STARTUP") == "1") return;
 
         new SafetyNet(this, _errorLog, () => _vm, _activity).Install();
-        EngineFactory.Log = _activity;
 
         // Colors come from a palette file: light, dark, or Windows High Contrast. Until the saved choice is read, follow Windows.
         ThemeService.Instance.Apply(ThemePreference.System);
@@ -54,7 +53,8 @@ public partial class App : Application
         var reviews = new ReviewQueue();
         _vm = new MainViewModel(
             approver: reviews,
-            activityLog: _activity);
+            activityLog: _activity,
+            services: new AppServices(_activity));
         _prompt = new ReviewPrompt(reviews, () => _vm.ReviewSound, () => _vm.ReviewCorner, () => _vm.ReviewScreen, () => _vm.ReviewReminderMinutes);
         _vm.ReviewRequested = _prompt.Review;
         _activity.TraceEnabled = _vm.DetailedLog;

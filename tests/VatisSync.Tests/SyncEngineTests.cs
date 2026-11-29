@@ -1381,7 +1381,7 @@ public class SyncEngineTests
         await WaitIdle(r);
         await r.Engine.StopAsync();
 
-        var preview = new DatisPreviewBuilder(new FixedDatis(entries), replacements, new FixedTime(now));
+        var preview = new DatisPreviewBuilder(new DatisCache(new FixedDatis(entries), new FixedTime(now)), replacements, new FixedTime(now));
         foreach (var airport in stations.GroupBy(k => k.Icao))
         {
             var shown = await preview.BuildAsync(airport.ToList(), options.RulesFor(airport.Key));

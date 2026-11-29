@@ -57,8 +57,10 @@ public sealed partial class MainViewModel : ObservableObject
         SettingsStore? store = null,
         AirportFileStore? airportFiles = null,
         DatisPreviewBuilder? preview = null,
-        ActivityLog? activityLog = null)
+        ActivityLog? activityLog = null,
+        AppServices? services = null)
     {
+        services ??= new AppServices(activityLog);
         _activityLog = activityLog;
         _notices.Items.CollectionChanged += (_, _) =>
         {
@@ -66,20 +68,20 @@ public sealed partial class MainViewModel : ObservableObject
             OnPropertyChanged(nameof(MoreBanners));
         };
         Toasts = new ListCollectionView(_notices.Items) { Filter = n => ((Notice)n).Kind == NoticeKind.Info };
-        _preview = preview ?? EngineFactory.CreatePreviewBuilder();
+        _preview = preview ?? services.Preview;
         _store = store ?? new SettingsStore();
         _airportFiles = airportFiles ?? new AirportFileStore();
         _airportFiles.Warning += m => OnUi(() => { AddLog(m, LogKind.Warning); Notify("airports-folder", NoticeKind.Warning, m); });
-        _discovery = new ProfileDiscovery(stationsSource ?? EngineFactory.GetProfileStationsAsync);
+        _discovery = new ProfileDiscovery(stationsSource ?? services.GetProfileStationsAsync);
         _discovery.StateChanged += state => OnUi(() => OnDiscoveryState(state));
         _discovery.AirportsFound += airports => OnUi(() => OnAirportsFound(airports));
         _discovery.StationsFound += stations => OnUi(() => OnStationsFound(stations));
         _discovery.StationsWithoutPreset += stations => OnUi(() =>
             AddLog(Messages.Get(Msg.DiscoveryNoPreset, new { count = stations.Count, stations = string.Join(", ", stations) }), LogKind.Warning));
-        _engineFactory = engineFactory ?? (o => EngineFactory.Create(o, approver));
+        _engineFactory = engineFactory ?? (o => services.CreateEngine(o, approver));
 
         _store.Warning += m => OnUi(() => { AddLog(m, LogKind.Warning); Notify("settings-file", NoticeKind.Warning, m); });
-        EngineFactory.ReplacementStore.Warning += m => OnUi(() => { AddLog(m, LogKind.Warning); Notify("rules-file", NoticeKind.Warning, m); });
+        services.Replacements.Warning += m => OnUi(() => { AddLog(m, LogKind.Warning); Notify("rules-file", NoticeKind.Warning, m); });
         _settings = _store.Load();
 
         IntervalMinutes = _settings.IntervalMinutes;

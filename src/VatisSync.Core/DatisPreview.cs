@@ -40,25 +40,15 @@ public sealed record PreviewResult(
     IReadOnlyList<StationPreview> Stations, string? FetchProblem, bool FromCache, DateTimeOffset FetchedAt);
 
 /// <summary>
-/// Builds what an airport's ATIS would be, without talking to vATIS: the real-world D-ATIS (from atis.info, cached for a
-/// minute) with the airport's rules and frequency settings applied, plus a comparison with the raw text. Read-only: it
+/// Builds what an airport's ATIS would be, without talking to vATIS: the real-world D-ATIS (the app's shared copy, at most
+/// a minute old) with the airport's rules and frequency settings applied, plus a comparison with the raw text. Read-only: it
 /// writes nothing anywhere. vATIS contractions and text the user deleted by hand are not applied (they live in vATIS).
 /// </summary>
-public sealed class DatisPreviewBuilder(IDatisSource datis, IReplacementSource replacements, TimeProvider? time = null)
+public sealed class DatisPreviewBuilder(DatisCache datis, IReplacementSource replacements, TimeProvider? time = null)
 {
-    /// <summary>How long a download is reused, so switching between airports does not download again each time.</summary>
-    public static readonly TimeSpan CacheFor = TimeSpan.FromSeconds(60);
-
-    /// <summary>A failed download is retried sooner than a good one is replaced.</summary>
-    public static readonly TimeSpan FailureCacheFor = TimeSpan.FromSeconds(10);
-
     private static readonly Regex Letter = new(@"\bINFO\s+([A-Z])\b", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     private readonly TimeProvider _time = time ?? TimeProvider.System;
-    private readonly SemaphoreSlim _gate = new(1, 1);
-    private DatisFetchResult? _fetch;
-    private DateTimeOffset _fetchedAt;
-    private DateTimeOffset _validUntil;
 
     /// <param name="stations">The airport's stations.</param>
     /// <param name="rules">The airport's rules and frequency settings, defaults already resolved.</param>
@@ -66,7 +56,7 @@ public sealed class DatisPreviewBuilder(IDatisSource datis, IReplacementSource r
     public async Task<PreviewResult> BuildAsync(
         IReadOnlyList<StationKey> stations, AirportRules rules, bool forceRefresh = false, CancellationToken ct = default)
     {
-        var fetch = await GetFetchAsync(forceRefresh, ct).ConfigureAwait(false);
+        var (fetch, fetchedAt) = await datis.GetAsync(forceRefresh, ct).ConfigureAwait(false);
         var now = _time.GetUtcNow();
 
         var local = await replacements.GetAsync(stations.Select(s => s.Icao).Distinct(), ct).ConfigureAwait(false);
@@ -74,7 +64,7 @@ public sealed class DatisPreviewBuilder(IDatisSource datis, IReplacementSource r
             .Select(key => BuildStation(key, DatisText.Compose(key, fetch.Entries, now, rules, local.GetValueOrDefault(key.Icao)),
                 fetch.Entries, now))
             .ToList();
-        return new PreviewResult(previews, fetch.Error, fetch.FromCache, _fetchedAt);
+        return new PreviewResult(previews, fetch.Error, fetch.FromCache, fetchedAt);
     }
 
     private static StationPreview BuildStation(StationKey key, FormattedAtis final, IReadOnlyList<DatisEntry> entries, DateTimeOffset now)
@@ -91,26 +81,6 @@ public sealed class DatisPreviewBuilder(IDatisSource datis, IReplacementSource r
         return new StationPreview(key, true, null, letter, source?.Issued, final.AirportConditions, final.Notams,
             WordDiff.Unified(raw.AirportConditions, final.AirportConditions),
             WordDiff.Unified(raw.Notams, final.Notams));
-    }
-
-    private async Task<DatisFetchResult> GetFetchAsync(bool force, CancellationToken ct)
-    {
-        await _gate.WaitAsync(ct).ConfigureAwait(false);
-        try
-        {
-            var now = _time.GetUtcNow();
-            if (!force && _fetch is not null && now < _validUntil) return _fetch;
-
-            var fetch = await datis.FetchAsync(ct).ConfigureAwait(false);
-            _fetch = fetch;
-            _fetchedAt = now;
-            _validUntil = now + (fetch.Succeeded ? CacheFor : FailureCacheFor);
-            return fetch;
-        }
-        finally
-        {
-            _gate.Release();
-        }
     }
 }
 
