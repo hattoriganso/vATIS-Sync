@@ -496,3 +496,6 @@ $RECYCLE.BIN/
 /docs/Architecture.md
 /docs/TestPlan.md
 /docs/images/settings-connecting.png
+
+# antislop audits and reports, local only
+/anti-slop/
