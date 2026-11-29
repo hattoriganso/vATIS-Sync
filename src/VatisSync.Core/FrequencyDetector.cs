@@ -170,8 +170,8 @@ public static class FrequencyDetector
     }
 
     /// <summary>
-    /// Whether a typed override frequency can be used, and if not, why: an 8.33 kHz channel from 118.000 to 136.990, with
-    /// trailing zeros optional ("125.5" is 125.500).
+    /// Whether a typed override frequency can be used, and if not, why: an 8.33 kHz channel from 118.000 to 136.990. Trailing
+    /// zeros are optional ("125.5" is 125.500), and two decimals may stand for a 25 kHz channel ("121.72" is 121.725).
     /// </summary>
     public static FrequencyCheck Check(string? value)
     {
@@ -183,9 +183,12 @@ public static class FrequencyDetector
 
     // Each 25 kHz block has four channel names, at .000, .005, .010 and .015 past the block's start (118.000, 118.005,
     // 118.010, 118.015, then 118.025, ...). Names ending in 20, 45, 70 or 95, or not in steps of 5, are not channels.
+    // Written with two decimals, the 5 of a 25 kHz channel is commonly dropped: "121.72" is 121.725.
     private static bool IsChannel(string typed)
     {
-        var khz = int.Parse(typed.Split('.')[1].PadRight(3, '0'), CultureInfo.InvariantCulture);
+        var decimals = typed.Split('.')[1];
+        var khz = int.Parse(decimals.PadRight(3, '0'), CultureInfo.InvariantCulture);
+        if (decimals.Length == 2 && khz % 25 == 20) khz += 5;
         return khz % 25 is 0 or 5 or 10 or 15;
     }
 
