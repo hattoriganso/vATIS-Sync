@@ -20,17 +20,14 @@ public sealed class SyncEngine(
     private readonly object _gate = new();
     private readonly Dictionary<StationKey, StationStatus> _stations = [];
 
-    // Per sync session, by airport (an airport's stations are synced together or not at all): text the controller
-    // declined (so it is not asked about again) and airports they chose to stop being asked about.
-    private readonly Dictionary<string, string> _declined = [];
     private readonly System.Collections.Concurrent.ConcurrentQueue<string> _resyncs = new();
     private TaskCompletionSource _wake = NewWake();
-    private readonly HashSet<string> _mutedForSession = [];
 
-    // Runway changes waiting for the controller, by airport. The sync does not stop for them: it holds that airport, goes on
-    // with the others, and is woken as soon as one is answered.
-    private sealed record Review(string Fingerprint, CancellationTokenSource Cts, Task<ApprovalDecision> Answer);
-    private readonly Dictionary<string, Review> _reviews = [];
+    // Per sync session, by airport (an airport's stations are synced together or not at all): what the controller
+    // disregarded and the questions waiting for them. The sync does not stop for a question: it holds that airport, goes
+    // on with the others, and is woken as soon as one is answered.
+    private ApprovalGate? _approvalGate;
+    private ApprovalGate Approvals => _approvalGate ??= new ApprovalGate(approver, ReviewAnswered);
     private volatile bool _reviewAnswered;
 
     // The fill the controller asked for by pressing Start has been done. From then on nothing reaches a connected
@@ -98,9 +95,7 @@ public sealed class SyncEngine(
     /// <summary>Runs until cancelled. Returns normally on cancellation, with phase Stopped.</summary>
     public async Task RunAsync(CancellationToken ct)
     {
-        _declined.Clear();
-        _mutedForSession.Clear();
-        CancelReviews();
+        Approvals.Reset();
         _startFillDone = false;
         try
         {
@@ -201,8 +196,7 @@ public sealed class SyncEngine(
             _reviewAnswered = false; // an answer that comes from here on is seen by this refresh or by the next
             while (_resyncs.TryDequeue(out var airport))
             {
-                _mutedForSession.Remove(airport);
-                _declined.Remove(airport);
+                Approvals.Resync(airport);
                 Info(Messages.Get(Msg.EngineResync, new { station = airport }));
             }
             Publish(SyncPhase.Syncing, Messages.Get(Msg.EngineRefreshing), lastSync);
@@ -269,7 +263,7 @@ public sealed class SyncEngine(
         if (ask)
         {
             foreach (var group in planned.GroupBy(p => p.Station.Key.Icao))
-                if (!await ApprovedAsync(group.Key, group.ToList(), ct).ConfigureAwait(false))
+                if (!Approved(group.Key, group.ToList(), ct))
                     held.Add(group.Key);
         }
 
@@ -303,119 +297,51 @@ public sealed class SyncEngine(
     /// so this is one decision for all of them, connected or not: if any connected station would change in a way that
     /// needs approval, the controller is asked once, and the answer covers the whole airport. Only refreshes are checked.
     /// </summary>
-    private async Task<bool> ApprovedAsync(string key, List<Planned> airport, CancellationToken ct)
+    private bool Approved(string key, List<Planned> airport, CancellationToken ct)
     {
         if (options.Approval == ApprovalMode.Never || approver is null)
         {
-            CancelReview(key);
+            Approvals.Withdraw(key);
             Diag($"{key}: approval off ({(approver is null ? "no approver" : "setting")}), writing without asking");
             return true;
         }
 
-        // Ask only when a connected station's runways or approaches would change; show every changing station of the
-        // airport, since they are applied or held together.
-        var asks = false;
-        var changes = new List<StationChange>();
-        var fingerprints = new List<string>();
-        foreach (var (station, state, text) in airport.OrderBy(p => p.Station.Key))
-        {
-            var current = state.AirportConditions.Trim();
-            var updated = text.AirportConditions.Trim();
-            if (current.Length == 0 || current == updated) continue; // nothing live to protect / nothing changes
+        var comparison = ApprovalGate.Compare(key, airport.Select(p => (p.Station.Key, p.State, p.Text)));
+        var request = comparison.Request;
+        var outcome = Approvals.Decide(key, comparison, ct);
 
-            var flowChanged = FlowAnalyzer.FlowChanged(current, updated);
-            if (state.IsConnected && flowChanged) asks = true;
-
-            changes.Add(new StationChange(station.Key, current, updated, flowChanged,
-                FlowAnalyzer.Analyze(current), FlowAnalyzer.Analyze(updated)));
-            fingerprints.Add(station.Key + "|" + updated + "|" + text.Notams.Trim());
-        }
-
-        if (!asks)
-        {
-            CancelReview(key); // the real world no longer differs in a way that needs a decision
-            _declined.Remove(key); // nothing needs approval, or vATIS and the real world agree again
-            Diag($"{key}: no runway change on a connected station ({changes.Count} station(s) differ in other ways), writing without asking");
-            return true;
-        }
-
-        var fingerprint = string.Join("\n", fingerprints);
-        var request = new ApprovalRequest(key, changes);
-
-        // Disregarded for the session: this is a change that would have asked, so it is not applied, but it is
-        // written to the Log (once per new text) so the controller is never unaware that vATIS has fallen behind.
-        if (_mutedForSession.Contains(key))
-        {
-            CancelReview(key);
-            Diag($"{key}: runway change, but the airport is disregarded for the session; not applied");
-            if (!_declined.TryGetValue(key, out var noted) || noted != fingerprint)
-            {
-                _declined[key] = fingerprint;
-                Info(Messages.Get(Msg.EngineDisregardedForSession, new { station = key, summary = request.Summary }), LogKind.Warning);
-            }
-            return false;
-        }
-
-        // Declined before and the real-world text has not moved since: stay quiet and keep the current text.
-        if (_declined.TryGetValue(key, out var seen) && seen == fingerprint)
-        {
-            CancelReview(key);
-            Diag($"{key}: runway change already disregarded and the real-world text has not moved; not asking again");
-            return false;
-        }
-
-        // Waiting for an answer already? If the real-world text has moved on since, that question is out of date.
-        if (_reviews.TryGetValue(key, out var review))
-        {
-            if (review.Fingerprint != fingerprint)
-            {
-                Diag($"{key}: the real-world text moved on while the change waited for review; asking again");
-                CancelReview(key);
-                review = null;
-            }
-            else if (review.Answer.IsCanceled)
-            {
-                _reviews.Remove(key);
-                review.Cts.Dispose();
-                review = null;
-            }
-        }
-
-        if (review is null)
+        if (outcome.Outdated) Diag($"{key}: the real-world text moved on while the change waited for review; asking again");
+        if (outcome.Asked)
         {
             Diag($"{key}: runway change, asking the controller. {request.Summary}");
             Info(Messages.Get(Msg.EngineReviewWaiting, new { station = key, summary = request.FlowSummary }), LogKind.Warning);
-            var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            review = new Review(fingerprint, cts, approver.RequestAsync(request, cts.Token));
-            _reviews[key] = review;
-            _ = review.Answer.ContinueWith(_ => ReviewAnswered(), TaskScheduler.Default);
         }
 
-        if (!review.Answer.IsCompleted)
+        switch (outcome.Step)
         {
-            Diag($"{key}: still waiting for the controller; nothing written for this airport");
-            return false;
+            case ApprovalStep.NoQuestion:
+                Diag($"{key}: no runway change on a connected station ({request.Changes.Count} station(s) differ in other ways), writing without asking");
+                break;
+            case ApprovalStep.Muted:
+                Diag($"{key}: runway change, but the airport is disregarded for the session; not applied");
+                if (outcome.NewText)
+                    Info(Messages.Get(Msg.EngineDisregardedForSession, new { station = key, summary = request.Summary }), LogKind.Warning);
+                break;
+            case ApprovalStep.AlreadyDeclined:
+                Diag($"{key}: runway change already disregarded and the real-world text has not moved; not asking again");
+                break;
+            case ApprovalStep.Waiting:
+                Diag($"{key}: still waiting for the controller; nothing written for this airport");
+                break;
+            case ApprovalStep.Answered:
+                Diag($"{key}: controller chose {outcome.Decision}");
+                if (outcome.Writes)
+                    Info(Messages.Get(Msg.EngineApprovalApplied, new { station = key, summary = request.Summary }), LogKind.Success);
+                else
+                    Info(Messages.Get(Msg.EngineApprovalKept, new { station = key, summary = request.Summary }));
+                break;
         }
-
-        _reviews.Remove(key);
-        review.Cts.Dispose();
-        var decision = await review.Answer.ConfigureAwait(false);
-        Diag($"{key}: controller chose {decision}");
-
-        switch (decision)
-        {
-            case ApprovalDecision.DisregardForSession:
-                _mutedForSession.Add(key);
-                goto case ApprovalDecision.Disregard;
-            case ApprovalDecision.Disregard:
-                _declined[key] = fingerprint;
-                Info(Messages.Get(Msg.EngineApprovalKept, new { station = key, summary = request.Summary }));
-                return false;
-            default:
-                _declined.Remove(key);
-                Info(Messages.Get(Msg.EngineApprovalApplied, new { station = key, summary = request.Summary }), LogKind.Success);
-                return true;
-        }
+        return outcome.Writes;
     }
 
     // Connect / disconnect
@@ -510,19 +436,6 @@ public sealed class SyncEngine(
         return list;
     }
 
-    /// <summary>Withdraws the question about an airport, if one is waiting.</summary>
-    private void CancelReview(string key)
-    {
-        if (!_reviews.Remove(key, out var review)) return;
-        review.Cts.Cancel();
-        review.Cts.Dispose();
-    }
-
-    private void CancelReviews()
-    {
-        foreach (var key in _reviews.Keys.ToList()) CancelReview(key);
-    }
-
     /// <summary>The controller answered: refresh now rather than at the next interval, so Apply is not a wait.</summary>
     private void ReviewAnswered()
     {
@@ -533,9 +446,7 @@ public sealed class SyncEngine(
     /// <summary>Nothing disregarded carries over once the sync stops: the next start asks afresh.</summary>
     private void ClearPending()
     {
-        CancelReviews();
-        _declined.Clear();
-        _mutedForSession.Clear();
+        Approvals.Reset();
         _resyncs.Clear();
         lock (_gate)
             foreach (var key in _stations.Keys.ToList()) _stations[key] = _stations[key] with { Desynced = false, AwaitingReview = false };
@@ -550,8 +461,8 @@ public sealed class SyncEngine(
                 key, connected, available ?? prev?.DatisAvailable ?? false, configuredAt ?? prev?.LastConfiguredAt)
             {
                 // True only while a disregarded change is pending: it clears itself once vATIS matches the real world again.
-                Desynced = _declined.ContainsKey(key.Icao),
-                AwaitingReview = _reviews.ContainsKey(key.Icao),
+                Desynced = Approvals.IsDisregarded(key.Icao),
+                AwaitingReview = Approvals.IsWaiting(key.Icao),
             };
         }
         Publish(_status.Phase, _status.Message, _status.LastSync, _status.NextSync, _status.IsError);
