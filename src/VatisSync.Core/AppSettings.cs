@@ -119,9 +119,8 @@ public sealed class SettingsStore(string? path = null)
 {
     private static readonly JsonSerializerOptions Json = new()
     {
+        // Standard JSON only: no comments or trailing commas (the app writes this file, and never adds either).
         WriteIndented = true,
-        ReadCommentHandling = JsonCommentHandling.Skip,
-        AllowTrailingCommas = true,
         PropertyNameCaseInsensitive = true,
     };
 

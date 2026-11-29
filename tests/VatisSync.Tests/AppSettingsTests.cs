@@ -72,12 +72,24 @@ public class AppSettingsTests : TempDirTests
     }
 
     [Fact]
-    public void Unknown_keys_and_comments_are_tolerated_and_partial_files_fill_in_defaults()
+    public void Unknown_keys_are_tolerated_and_partial_files_fill_in_defaults()
     {
-        var path = Write("settings.json", "{ // mine\n \"intervalMinutes\": 15, \"futureThing\": 1, }");
+        var path = Write("settings.json", "{ \"intervalMinutes\": 15, \"futureThing\": 1 }");
         var s = new SettingsStore(path).Load();
         Assert.Equal(15, s.IntervalMinutes);
         Assert.Equal(4, s.MaxConnections);
+    }
+
+    [Theory]
+    [InlineData("{ // mine\n \"intervalMinutes\": 15 }")]
+    [InlineData("{ \"intervalMinutes\": 15, }")]
+    public void A_file_that_is_not_standard_json_gives_defaults_and_a_warning(string json)
+    {
+        var store = new SettingsStore(Write("settings.json", json));
+        var warnings = new List<string>();
+        store.Warning += warnings.Add;
+        Assert.Equal(new AppSettings().IntervalMinutes, store.Load().IntervalMinutes);
+        Assert.Single(warnings);
     }
 
     [Fact]
