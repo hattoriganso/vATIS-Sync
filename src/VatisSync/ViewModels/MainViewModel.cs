@@ -120,7 +120,7 @@ public sealed partial class MainViewModel : ObservableObject
         ApplyStatus(SyncStatus.Initial);
     }
 
-    // ---- airport list ----
+    // Airport list
 
     public OverviewPage Overview { get; } = new();
 
@@ -152,7 +152,7 @@ public sealed partial class MainViewModel : ObservableObject
     public bool HasAirports => Airports.Count > 0;
     public bool HasNoAirports => Airports.Count == 0;
 
-    // ---- messages along the bottom of the window ----
+    // Messages along the bottom of the window
 
     private const string VatisUnreachable = "vatis-unreachable";
     private const string Discovery = "vatis-discovery";
@@ -211,7 +211,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (notice is not null) _notices.Dismiss(notice);
     }
 
-    // ---- the airports come from the open vATIS profile ----
+    // The airports come from the open vATIS profile
 
     private bool _discoveryAnnounced; // the warning has been shown once in this run of failures, so it is not re-shown if closed
     private bool _manualRefresh;      // the user pressed the button, so say what the re-read found even when nothing changed
@@ -371,12 +371,12 @@ public sealed partial class MainViewModel : ObservableObject
 
     private static bool IsIcao(string s) => s.Length == 4 && s.All(char.IsLetterOrDigit);
 
-    // ---- defaults (edited in the Settings window) ----
+    // Defaults (edited in the Settings window)
 
     public RuleSetEditor DefaultRules { get; }
     public FrequencySetEditor DefaultFrequencies { get; }
 
-    // ---- status ----
+    // Status
 
     [ObservableProperty] private bool _isRunning;
     [ObservableProperty] private string _headline = "";
@@ -396,7 +396,7 @@ public sealed partial class MainViewModel : ObservableObject
     public ObservableCollection<StationRow> Stations { get; } = [];
     public ObservableCollection<LogLine> LogLines { get; } = [];
 
-    // ---- settings ----
+    // Settings
 
     [ObservableProperty] private int _intervalMinutes;
     [ObservableProperty] private int _maxConnections;
@@ -520,7 +520,7 @@ public sealed partial class MainViewModel : ObservableObject
         SettingsNote = IsRunning ? Messages.Get(Msg.SettingsApplyNextStart) : "";
     }
 
-    // ---- connect list ----
+    // Connect list
 
     [RelayCommand]
     private void AddConnectAirport()
@@ -543,7 +543,7 @@ public sealed partial class MainViewModel : ObservableObject
         Save();
     }
 
-    // ---- start / stop ----
+    // Start / stop
 
     public bool ShouldAutoStart => StartSyncOnLaunch;
     public bool ShouldStartHidden => StartMinimized;
@@ -652,8 +652,6 @@ public sealed partial class MainViewModel : ObservableObject
         SyncPhase.Idle => (Messages.Get(Msg.StatusIdleHeadline), s.Message ?? Messages.Get(Msg.StatusIdleDetail)),
         _ => ("", ""),
     };
-
-    // ---- helpers ----
 
     [RelayCommand]
     private void OpenRulesFile()

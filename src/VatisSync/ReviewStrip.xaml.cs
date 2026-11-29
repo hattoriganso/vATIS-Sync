@@ -30,10 +30,8 @@ public partial class ReviewStrip : Window
     /// <summary>Put itself in the corner of the screen. Only a UI check (screenshots) turns this off.</summary>
     public bool AutoPlace { get; set; } = true;
 
-    /// <summary>Review was clicked.</summary>
     public event Action? ReviewClicked;
 
-    /// <summary>Later was clicked.</summary>
     public event Action? LaterClicked;
 
     /// <summary>The line under the heading: the airport and its runway change, or how many airports are waiting.</summary>

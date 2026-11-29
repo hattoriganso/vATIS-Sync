@@ -3,14 +3,12 @@ using System.Text;
 namespace VatisSync.Core;
 
 /// <summary>
-/// The record of what the app did, kept on disk so a problem can be looked into afterwards (the Log on the Overview
-/// is cleared when you press Clear or close the app). One file per day in %APPDATA%\VatisSync\logs, named
-/// <c>activity-2026-11-10.log</c>, one entry per line:
+/// What the app did, on disk: one file per day in %APPDATA%\VatisSync\logs (<c>activity-2026-11-10.log</c>),
+/// one entry per line:
 /// <code>2026-11-10 14:03:22.123  INFO   KSFO_A: update approved (...)</code>
 /// <para>
-/// Everything the Log panel shows goes here. <see cref="Trace"/> adds the detail needed to find out why something
-/// misbehaved (every message sent to or received from vATIS, and why each station was written or held), and can be
-/// switched off. Writing never throws and never waits on anything but the file: a log must not become the problem.
+/// Gets everything the Log panel shows. <see cref="Trace"/> adds every vATIS message and why each station was written
+/// or held, and can be switched off. Writing never throws and waits only on the file.
 /// </para>
 /// </summary>
 public sealed class ActivityLog
@@ -88,10 +86,8 @@ public sealed class ActivityLog
                     File.Move(path, path + ".old", overwrite: true);
 
                 if (message.Length > MaxEntryChars) message = message[..MaxEntryChars] + $" ...[cut, {message.Length} characters]";
-                // A multi-line entry (a stack trace) keeps its lines under the first one, indented, so every entry
-                // still starts with a timestamp.
-                // Every kind of line break counts, and other control characters are written as codes, so text that
-                // came from outside (an error from the internet, a reply on the vATIS port) cannot pass for an entry.
+                // Continuation lines are indented so every entry starts with a timestamp, and control characters
+                // become codes so outside text (a web error, a vATIS reply) cannot pass for an entry.
                 var text = OneEntry(message).Replace("\n", "\n" + new string(' ', 32));
                 var entry = $"{now:yyyy-MM-dd HH:mm:ss.fff}  {label,-5}  {text}{Environment.NewLine}";
 

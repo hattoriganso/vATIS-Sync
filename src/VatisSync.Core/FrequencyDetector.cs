@@ -186,7 +186,7 @@ public static class FrequencyDetector
             ? new FrequencySetting()
             : setting.Mode == FrequencyMode.Override ? setting with { Frequency = setting.Frequency!.Trim() } : setting;
 
-    // ---- detection ----
+    // Detection
 
     private static IEnumerable<int> SentenceBounds(string text)
     {
@@ -322,7 +322,7 @@ public static class FrequencyDetector
         return sb.ToString();
     }
 
-    // ---- editing ----
+    // Editing
 
     /// <summary>
     /// What to cut to remove the instruction without leaving punctuation behind: the separator after it if more

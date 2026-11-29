@@ -7,9 +7,7 @@
   //
   // Messages are built into the app, so a change here shows up the next time it is built.
 
-  // ---------------------------------------------------------------------------------------------------------------
   // Reading the airports from the open vATIS profile (shown when the app starts, and after "Retry now" / "Refresh")
-  // ---------------------------------------------------------------------------------------------------------------
 
   // Left panel, while the very first try is running.
   "discovery.searching": "Looking for vATIS…",
@@ -55,9 +53,7 @@
   // Green bar after "Refresh" when nothing changed.
   "discovery.matches": "Your airport list matches your vATIS profile.",
 
-  // ---------------------------------------------------------------------------------------------------------------
   // The small status word under each airport in the list on the left
-  // ---------------------------------------------------------------------------------------------------------------
 
   // In the profile, nothing written yet (the sync is not running, or has not reached this airport).
   "airport.ready": "Ready",
@@ -80,9 +76,7 @@
   // A runway change is waiting for your review: nothing has been written for this airport (shown over every other word).
   "airport.review": "Needs review",
 
-  // ---------------------------------------------------------------------------------------------------------------
   // The Summary tab of an airport: the D-ATIS text and where it comes from
-  // ---------------------------------------------------------------------------------------------------------------
 
   // While the real-world D-ATIS is being downloaded.
   "summary.loading": "Loading the real-world D-ATIS…",
@@ -131,9 +125,7 @@
   "frequency.not-a-frequency": "\"{value}\" is not a frequency. Type one such as 121.900. Until then the real text is kept.",
   "frequency.out-of-band": "{value} is outside the airband (118.000 to 136.990), so the real text is kept.",
 
-  // ---------------------------------------------------------------------------------------------------------------
   // Syncing D-ATIS into vATIS (status line at the top, Log, and the bar when something goes wrong)
-  // ---------------------------------------------------------------------------------------------------------------
 
   // Status line (headline and the small text under it) for each stage.
   "status.stopped.headline": "Stopped",
@@ -195,9 +187,7 @@
   // Log, when text you deleted by hand is kept deleted.   {count}, {station}
   "engine.keeping-deletions": "Keeping {count} manual {count?deletion|deletions} for {station}.",
 
-  // ---------------------------------------------------------------------------------------------------------------
   // Settings and rules files, and other things that go wrong in the app itself
-  // ---------------------------------------------------------------------------------------------------------------
 
   // Yellow bar and Log.   {path}, {reason}
   "settings.read-failed": "Couldn't read your settings file, so the default settings are in use. ({path}: {reason})",

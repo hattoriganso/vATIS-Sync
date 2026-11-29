@@ -100,7 +100,7 @@ public sealed class AirportFileStore(string? folder = null)
         return imported;
     }
 
-    // ---- reading ----
+    // Reading
 
     private AirportSettings? TryRead(string icao, string path)
     {
@@ -155,7 +155,7 @@ public sealed class AirportFileStore(string? folder = null)
         };
     }
 
-    // ---- writing ----
+    // Writing
 
     /// <summary>The text of an airport file: short comments explaining it, then the settings.</summary>
     public static string ToToml(string icao, AirportSettings settings)

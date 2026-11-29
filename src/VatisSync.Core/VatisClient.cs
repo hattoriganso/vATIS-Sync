@@ -140,8 +140,6 @@ public sealed class VatisClient(IVatisSocketFactory factory, Action<string>? tra
     public Task DisconnectAtisAsync(string stationId, CancellationToken ct = default) =>
         SendOnlyAsync(new { type = "disconnectAtis", value = new { id = stationId } }, ct);
 
-    // ---- plumbing ----
-
     private static bool IsStationsReply(JsonNode n) => Str(n, "type") == "stations" && n["stations"] is JsonArray;
 
     /// <summary>The string under <paramref name="name"/>, or null if the node is not an object or the value is not a string.</summary>

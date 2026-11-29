@@ -9,7 +9,6 @@ public sealed record AppSettings
     public const int MaxIntervalMinutes = 60;
     public const int MaxConnectionsLimit = 4;
 
-    /// <summary>Minutes between refreshes.</summary>
     public int IntervalMinutes { get; init; } = 5;
 
     /// <summary>Simultaneous ATIS connections to allow (vATIS itself allows at most 4).</summary>
@@ -63,10 +62,8 @@ public sealed record AppSettings
     /// </summary>
     public Dictionary<string, AirportSettings> AirportOverrides { get; init; } = [];
 
-    /// <summary>Start syncing as soon as the app opens.</summary>
     public bool StartSyncOnLaunch { get; init; }
 
-    /// <summary>Start the app when Windows starts.</summary>
     public bool StartWithWindows { get; init; }
 
     /// <summary>Open minimized to the tray instead of showing the window.</summary>

@@ -55,7 +55,7 @@ public sealed class SyncEngine(
     /// <summary>Same lines as <see cref="Log"/>, with how serious each one is.</summary>
     public event Action<string, LogKind>? LogEntry;
 
-    // ---- start / stop (for the UI) ----
+    // Start / stop (for the UI)
 
     public void Start()
     {
@@ -94,7 +94,7 @@ public sealed class SyncEngine(
         }
     }
 
-    // ---- main loop ----
+    // Main loop
 
     /// <summary>Runs until cancelled. Returns normally on cancellation, with phase Stopped.</summary>
     public async Task RunAsync(CancellationToken ct)
@@ -161,10 +161,8 @@ public sealed class SyncEngine(
         if (!await client.WaitUntilReadyAsync(options.StartupTimeout, ct).ConfigureAwait(false))
             throw new VatisUnavailableException("vATIS did not respond.");
 
-        // Initial pass. The first configure runs while stations are still disconnected, so vATIS
-        // can't apply the ATIS letter yet; the second one (after connecting) sets it.
-        // Only the fill that follows Start is written unchecked. When the engine starts over by itself (vATIS missed
-        // a reply, or was restarted), a station that is still connected is live, so it is checked like any refresh.
+        // Initial pass: vATIS ignores the ATIS letter until a station connects, so the second configure sets it.
+        // Only the fill right after Start skips the check; after an automatic restart, connected stations are checked.
         var ask = _startFillDone;
         if (ask)
         {
@@ -219,7 +217,7 @@ public sealed class SyncEngine(
         }
     }
 
-    // ---- configure ----
+    // Configure
 
     private async Task ConfigureAllAsync(
         bool connectedOnly,
@@ -315,7 +313,7 @@ public sealed class SyncEngine(
         return (options.DisabledRules, options.Frequencies);
     }
 
-    // ---- approval ----
+    // Approval
 
     private sealed record Planned(VatisStation Station, VatisAtisState State, FormattedAtis Text);
 
@@ -336,9 +334,8 @@ public sealed class SyncEngine(
             return true;
         }
 
-        // What triggers the question: a connected station whose runways or approaches would change, and nothing else.
-        // What the question shows: every station of the airport that would change, since all of them are applied or
-        // held together.
+        // Ask only when a connected station's runways or approaches would change; show every changing station of the
+        // airport, since they are applied or held together.
         var asks = false;
         var changes = new List<StationChange>();
         var fingerprints = new List<string>();
@@ -443,7 +440,7 @@ public sealed class SyncEngine(
         }
     }
 
-    // ---- connect / disconnect ----
+    // Connect / disconnect
 
     private async Task ConnectAsync(LetterSync letters, CancellationToken ct)
     {
@@ -492,7 +489,7 @@ public sealed class SyncEngine(
         }
     }
 
-    // ---- manual deletions ----
+    // Manual deletions
 
     private async Task<Dictionary<string, DeletionTracker.AtisText>> SnapshotAsync(CancellationToken ct)
     {
@@ -518,8 +515,6 @@ public sealed class SyncEngine(
         }
         return result;
     }
-
-    // ---- helpers ----
 
     private async Task<List<VatisStation>> DatisStationsAsync(CancellationToken ct) =>
         (await client.GetStationsAsync(ct).ConfigureAwait(false))
@@ -603,11 +598,8 @@ public sealed class SyncEngine(
     }
 
     /// <summary>
-    /// Asks vATIS to apply the real-world ATIS letter once per station, and only during startup (the
-    /// initial pass), once the station can accept it (syncAtisLetter is ignored until the station has
-    /// connected to the ATIS hub). After startup the letter is never synced again: simulator weather
-    /// changes on its own schedule, so the controller advances the letter in vATIS and it may legitimately
-    /// differ from the real-world one.
+    /// Syncs the real-world ATIS letter once per station at startup, after it connects (vATIS ignores it before).
+    /// Never again after that: the controller advances the letter with the simulator weather.
     /// </summary>
     private sealed class LetterSync
     {
