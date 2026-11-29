@@ -1,14 +1,16 @@
+using System.Collections;
 using System.Reflection;
-using System.Text.Json;
+using System.Globalization;
+using System.Resources;
 using System.Text.RegularExpressions;
 
 namespace VatisSync.Core;
 
-/// <summary>A message the app can show: its name in messages.json and the placeholders its text may use.</summary>
+/// <summary>A message the app can show: its name in Messages.resx and the placeholders its text may use.</summary>
 public sealed record MessageKey(string Id, params string[] Placeholders);
 
 /// <summary>
-/// The messages the app shows to the user, by name. The texts themselves are in <c>Messages/messages.json</c>, not in code,
+/// The messages the app shows to the user, by name. The texts themselves are in <c>Messages/Messages.resx</c>, not in code,
 /// so they can be read and reworded in one place. A test checks that every key here has a text and that no text uses a
 /// placeholder the code does not provide.
 /// </summary>
@@ -219,7 +221,7 @@ public static class Msg
         .ToList();
 }
 
-/// <summary>Looks up and fills in the texts in <c>Messages/messages.json</c>.</summary>
+/// <summary>Looks up and fills in the texts in <c>Messages/Messages.resx</c>.</summary>
 public static class Messages
 {
     private static readonly Lazy<IReadOnlyDictionary<string, string>> Texts = new(Load);
@@ -269,14 +271,8 @@ public static class Messages
 
     private static IReadOnlyDictionary<string, string> Load()
     {
-        var asm = Assembly.GetExecutingAssembly();
-        var name = asm.GetManifestResourceNames().Single(n => n.EndsWith("messages.json", StringComparison.Ordinal));
-        using var reader = new StreamReader(asm.GetManifestResourceStream(name)!);
-        using var doc = JsonDocument.Parse(reader.ReadToEnd(), new JsonDocumentOptions
-        {
-            CommentHandling = JsonCommentHandling.Skip,
-            AllowTrailingCommas = true,
-        });
-        return doc.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString() ?? "");
+        var resources = new ResourceManager("VatisSync.Core.Messages.Messages", typeof(Messages).Assembly);
+        var set = resources.GetResourceSet(CultureInfo.InvariantCulture, createIfNotExists: true, tryParents: true)!;
+        return set.Cast<DictionaryEntry>().ToDictionary(e => (string)e.Key, e => e.Value as string ?? "");
     }
 }

@@ -8,7 +8,7 @@ public class MessagesTests
     public void Every_message_the_code_asks_for_has_a_text_in_the_file()
     {
         var missing = Msg.All.Where(k => !Messages.Raw.ContainsKey(k.Id)).Select(k => k.Id).ToList();
-        Assert.True(missing.Count == 0, "No text in messages.json for: " + string.Join(", ", missing));
+        Assert.True(missing.Count == 0, "No text in Messages.resx for: " + string.Join(", ", missing));
     }
 
     [Fact]
@@ -16,7 +16,7 @@ public class MessagesTests
     {
         var known = Msg.All.Select(k => k.Id).ToHashSet();
         var unused = Messages.Raw.Keys.Where(k => !known.Contains(k)).ToList();
-        Assert.True(unused.Count == 0, "In messages.json but never used (typo in the key, or a leftover): " + string.Join(", ", unused));
+        Assert.True(unused.Count == 0, "In Messages.resx but never used (typo in the key, or a leftover): " + string.Join(", ", unused));
     }
 
     [Fact]
