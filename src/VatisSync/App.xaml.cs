@@ -146,10 +146,7 @@ public partial class App : Application
     /// <summary>The first lines of a run: enough to know what was running, and on what, when reading a log afterwards.</summary>
     private void WriteStartupRecord()
     {
-        var version = System.Reflection.Assembly.GetExecutingAssembly()
-            .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
-            .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion ?? "unknown";
-        _activity.Write($"vATIS-Sync {version} started (process {Environment.ProcessId}, " +
+        _activity.Write($"vATIS-Sync {AppVersion.Full} started (process {Environment.ProcessId}, " +
                         $"{System.Runtime.InteropServices.RuntimeInformation.OSDescription}, " +
                         $"{System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription}, " +
                         $"{System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture})");

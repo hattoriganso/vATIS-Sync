@@ -18,7 +18,7 @@ public static class EngineFactory
     private static HttpClient CreateHttp()
     {
         var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("VatisSync/0.1 (+https://github.com/hattoriganso/vATIS-Sync)");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd($"VatisSync/{AppVersion.Number} (+https://github.com/hattoriganso/vATIS-Sync)");
         return http;
     }
 
