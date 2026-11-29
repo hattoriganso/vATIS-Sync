@@ -151,6 +151,9 @@ public sealed partial class AirportViewModel : ObservableObject
         _ => Msg.AirportReady,
     });
 
+    /// <summary>What a screen reader says for the airport's row in the list, such as "KABQ, Ready".</summary>
+    public override string ToString() => $"{Icao}, {StatusText}";
+
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CustomRules))]
     private bool _useDefaultRules;
 

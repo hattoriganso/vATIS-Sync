@@ -178,11 +178,13 @@
             <Border Grid.Column="0" Background="{DynamicResource SidebarBackground}"
                     BorderThickness="0,0,1,0"
                     BorderBrush="{DynamicResource SidebarBorder}">
-                <DockPanel>
+                <!-- Tab order follows the screen: Overview, the airports, then Refresh at the bottom -->
+                <DockPanel KeyboardNavigation.TabNavigation="Local">
                     <!-- Overview: a tile of its own, not a row of the list -->
                     <!-- A real button, so Tab, Enter and Space reach it. Styled like an airport row (see SidebarTile in App.xaml). -->
                     <Button DockPanel.Dock="Top" Margin="8,10,8,0" Style="{StaticResource SidebarTile}"
-                            Command="{Binding ShowOverviewCommand}" AutomationProperties.Name="Overview">
+                            Command="{Binding ShowOverviewCommand}" AutomationProperties.Name="Overview"
+                            KeyboardNavigation.TabIndex="1">
                         <!-- One line: the status already shows in the header, so the tile does not repeat it -->
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -220,7 +222,8 @@
                         </DockPanel>
                         <!-- White, so it stands out from the gray sidebar it sits on -->
                         <Button Command="{Binding RetryDiscoveryCommand}" Padding="10,6" HorizontalAlignment="Stretch"
-                                Background="{DynamicResource Surface}">
+                                Background="{DynamicResource Surface}" KeyboardNavigation.TabIndex="3"
+                                AutomationProperties.Name="{Binding DiscoveryButtonText}">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                 <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE72C;" FontSize="13"
                                            VerticalAlignment="Center" Margin="0,0,8,0"/>
@@ -231,6 +234,7 @@
 
                     <Grid>
                     <ListBox Margin="8,0" ItemsSource="{Binding Airports}" SelectedItem="{Binding SelectedAirport, Mode=TwoWay}"
+                             KeyboardNavigation.TabIndex="2"
                              Visibility="{Binding HasAirports, Converter={StaticResource BoolToVisibility}}"
                              BorderThickness="0" Background="Transparent" HorizontalContentAlignment="Stretch">
                         <ListBox.ItemTemplate>
@@ -573,7 +577,7 @@
                 </ScrollViewer>
 
                 <!-- One airport -->
-                <ContentControl Content="{Binding SelectedAirport}"
+                <ContentControl Content="{Binding SelectedAirport}" Focusable="False"
                                 Visibility="{Binding IsAirportSelected, Converter={StaticResource BoolToVisibility}}">
                     <ContentControl.ContentTemplate>
                         <DataTemplate DataType="{x:Type vm:AirportViewModel}">
@@ -671,7 +675,7 @@
                                                     </TextBlock.Style>
                                                 </TextBlock>
 
-                                                <ItemsControl ItemsSource="{Binding Summary.Stations}" AlternationCount="100">
+                                                <ItemsControl ItemsSource="{Binding Summary.Stations}" AlternationCount="100" Focusable="False">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate DataType="{x:Type vm:StationSummary}">
                                                             <!-- No box of its own (the tab already has one): a divider line separates stations, none above the first -->
@@ -749,17 +753,19 @@
                                                 <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,14"
                                                            Text="Each airport follows the defaults chosen under Settings (the gear). Untick &quot;Use the default settings&quot; to set an airport's own."/>
                                                 <TextBlock Text="Rules" Style="{StaticResource Section}" Margin="0,0,0,6"/>
-                                                <CheckBox IsChecked="{Binding UseDefaultRules}" Content="Use the default settings" Margin="0,0,0,8"/>
+                                                <CheckBox IsChecked="{Binding UseDefaultRules}" Content="Use the default settings" Margin="0,0,0,8"
+                                                          AutomationProperties.Name="Use the default rules"/>
                                                 <!-- Indented under the checkbox that switches them on, so it reads as its contents -->
-                                                <ItemsControl ItemsSource="{Binding Rules.Rules}" Margin="22,2,0,0"
+                                                <ItemsControl ItemsSource="{Binding Rules.Rules}" Margin="22,2,0,0" Focusable="False"
                                                               Visibility="{Binding CustomRules, Converter={StaticResource BoolToVisibility}}"/>
 
                                                 <TextBlock Text="Frequencies" Style="{StaticResource Section}"/>
-                                                <CheckBox IsChecked="{Binding UseDefaultFrequencies}" Content="Use the default settings" Margin="0,0,0,8"/>
+                                                <CheckBox IsChecked="{Binding UseDefaultFrequencies}" Content="Use the default settings" Margin="0,0,0,8"
+                                                          AutomationProperties.Name="Use the default frequencies"/>
                                                 <StackPanel Margin="22,2,0,0" Visibility="{Binding CustomFrequencies, Converter={StaticResource BoolToVisibility}}">
                                                     <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,8"
                                                                Text="Keep the text, remove the instruction, or replace the frequency with one you type. The ATIS and Flight Service frequencies are never changed."/>
-                                                    <ItemsControl ItemsSource="{Binding Frequencies.Rows}"/>
+                                                    <ItemsControl ItemsSource="{Binding Frequencies.Rows}" Focusable="False"/>
                                                 </StackPanel>
                                             </StackPanel>
                                         </ScrollViewer>

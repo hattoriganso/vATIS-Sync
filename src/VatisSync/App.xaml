@@ -234,13 +234,14 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TabControl">
-                        <Grid>
+                        <!-- Headers first, then the page: without these indexes Tab reached the headers after the content -->
+                        <Grid KeyboardNavigation.TabNavigation="Local">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
-                            <TabPanel Grid.Row="0" IsItemsHost="True" Panel.ZIndex="1"/>
-                            <Border Grid.Row="1" CornerRadius="0,4,4,4" Background="{TemplateBinding Background}"
+                            <TabPanel Grid.Row="0" IsItemsHost="True" Panel.ZIndex="1" KeyboardNavigation.TabIndex="1"/>
+                            <Border Grid.Row="1" KeyboardNavigation.TabIndex="2" KeyboardNavigation.TabNavigation="Local" CornerRadius="0,4,4,4" Background="{TemplateBinding Background}"
                                     BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
                                 <ContentPresenter ContentSource="SelectedContent" Margin="{TemplateBinding Padding}"/>
                             </Border>
@@ -537,12 +538,13 @@
                     <TextBlock Text="{Binding Name}"/>
                     <TextBlock Text="{Binding Example}" Style="{StaticResource Hint}" FontSize="12"/>
                 </StackPanel>
-                <ComboBox Grid.Column="1" VerticalAlignment="Top"
+                <ComboBox Grid.Column="1" VerticalAlignment="Top" AutomationProperties.Name="{Binding Name}"
                           ItemsSource="{x:Static vm:MainViewModel.FrequencyModeChoices}"
                           DisplayMemberPath="Label" SelectedValuePath="Mode"
                           SelectedValue="{Binding Mode}"/>
                 <TextBox Grid.Column="2" VerticalAlignment="Top" Margin="8,0,0,0"
                          Text="{Binding Frequency, UpdateSourceTrigger=LostFocus}"
+                         AutomationProperties.Name="{Binding Name, StringFormat={}{0} frequency}"
                          Visibility="{Binding IsOverride, Converter={StaticResource BoolToVisibility}}">
                     <!-- Marked while the frequency cannot be used, so the box points at the note below it -->
                     <TextBox.Style>

@@ -214,7 +214,7 @@
                         <TextBlock Text="Default rules for all airports" Style="{StaticResource CardTitle}" Margin="0,0,0,2"/>
                         <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,10"
                                    Text="Every airport follows these unless you untick &quot;Use the default settings&quot; on its page. Rules clean real-world text that does not make sense on VATSIM."/>
-                        <ItemsControl ItemsSource="{Binding DefaultRules.Rules}"/>
+                        <ItemsControl ItemsSource="{Binding DefaultRules.Rules}" Focusable="False"/>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                             <Button Content="Open my rules file" Command="{Binding OpenRulesFileCommand}"/>
                             <TextBlock Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,0,0"
@@ -225,7 +225,7 @@
                         <TextBlock Text="Default frequencies for all airports" Style="{StaticResource CardTitle}" Margin="0,16,0,2"/>
                         <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,10"
                                    Text="Real ATIS tells pilots to contact a position on a frequency, and on VATSIM that controller may not be online. For each position choose to keep the text, remove the instruction, or replace the frequency with one you type. The ATIS and Flight Service frequencies are never changed."/>
-                        <ItemsControl ItemsSource="{Binding DefaultFrequencies.Rows}"/>
+                        <ItemsControl ItemsSource="{Binding DefaultFrequencies.Rows}" Focusable="False"/>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
