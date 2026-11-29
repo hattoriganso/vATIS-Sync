@@ -78,6 +78,11 @@ public static class FrequencyDetector
     /// <summary>A comma-separated bit that is only a runway, such as the "RWY 8L," in "RWY 8L, RWY 8R FREQ 118.3".</summary>
     private static readonly Regex RunwayOnly = new(@"^\s*RWYS?\s+\d{1,2}[LRC]?\s*$", Opts, Timeout);
 
+    /// <summary>A comma-separated purpose that introduces the next instruction, such as the "FOR CLEARANCE DELIVERY," in
+    /// "FOR CLEARANCE DELIVERY, PLEASE CONTACT GROUND ON 121.9". Removing the instruction takes it too.</summary>
+    private static readonly Regex LeadIn = new(
+        @"^\s*(?:FOR|WHEN|BEFORE|PRIOR\s+TO|UPON|ONCE|AFTER|IF)\b[^,;]*$", Opts, Timeout);
+
     // Preceded immediately by this, the frequency is the ATIS frequency itself.
     private static readonly Regex AtisBefore = new(
         @"\bATIS\s+(?:IN\s+USE\s+)?(?:ON\s+)?(?:FREQ(?:UENCY)?\s+)?(?:IS\s+)?$", Opts, Timeout);
@@ -207,6 +212,19 @@ public static class FrequencyDetector
             var inClause = freqs.Where(f => f.Start >= clauseStart && f.End <= clauseEnd).ToList();
             if (inClause.Count == 0) continue;
 
+            // A frequency-free lead-in right before this clause belongs to its first instruction.
+            int? leadStart = null;
+            if (c > 0)
+            {
+                var prevStart = breaks[c - 1];
+                var prevEnd = clauseStart - 1; // the comma or semicolon
+                if (!freqs.Any(f => f.Start >= prevStart && f.End <= prevEnd) && LeadIn.IsMatch(sentence[prevStart..prevEnd]))
+                {
+                    leadStart = prevStart;
+                    while (char.IsWhiteSpace(sentence[leadStart.Value])) leadStart++;
+                }
+            }
+
             IReadOnlySet<FrequencyRole>? inherited = null;
             for (var i = 0; i < inClause.Count; i++)
             {
@@ -220,10 +238,12 @@ public static class FrequencyDetector
                 var roles = RolesIn(head);
                 if (roles.Count == 0 && inherited is not null) roles = [.. inherited];
                 if (roles.Count == 0 && last) roles = RolesIn(sentence[f.End..extentEnd]); // "CTC 121.7 FOR CLNC DLVRY"
+                if (roles.Count == 0 && i == 0 && leadStart is { } ls) roles = RolesIn(sentence[ls..clauseStart]); // "FOR CLNC, CTC 121.7"
                 inherited = roles.Count > 0 ? roles : inherited;
 
                 // Skip leading separators and spaces so the extent starts at a word.
                 while (start < f.Start && (char.IsWhiteSpace(sentence[start]) || sentence[start] is ',' or ';')) start++;
+                if (i == 0 && leadStart is { } lead) start = lead;
 
                 into.Add(new FrequencyMention(roles, ignored, sStart + start, sStart + extentEnd,
                     sStart + f.Start, sStart + f.End, f.Value));

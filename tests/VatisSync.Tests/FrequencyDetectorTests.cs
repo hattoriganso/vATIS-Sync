@@ -120,6 +120,20 @@ public class FrequencyDetectorTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Remove_takes_a_lead_in_purpose_before_the_comma()
+    {
+        const string kabq = "UNLIT TOWER 2.7 MILES WEST OF KABQ 407 FEET AGL. FOR CLEARANCE DELIVERY, PLEASE CONTACT GROUND ON 121.9.";
+        Assert.Equal("UNLIT TOWER 2.7 MILES WEST OF KABQ 407 FEET AGL.", Run(kabq, One(FrequencyRole.Ground, Remove)));
+        // The role still comes from the main clause, so the lead-in does not stop an override.
+        Assert.Equal("UNLIT TOWER 2.7 MILES WEST OF KABQ 407 FEET AGL. FOR CLEARANCE DELIVERY, PLEASE CONTACT GROUND ON 127.4.",
+            Run(kabq, One(FrequencyRole.Ground, Override("127.4"))));
+        // With no role in the main clause, the lead-in names it.
+        Assert.Equal("A. B.", Run("A. FOR CLNC, CTC 121.7. B.", One(FrequencyRole.ClearanceDelivery, Remove)));
+        // A lead-in in the middle of a sentence goes with its instruction and leaves what came before.
+        Assert.Equal("RWY 26 IN USE.", Run("RWY 26 IN USE, WHEN READY TO TAXI, CTC GND 121.9.", One(FrequencyRole.Ground, Remove)));
+    }
+
+    [Fact]
     public void Remove_stops_at_the_clause_and_tidies_the_comma()
     {
         Assert.Equal("DEPG RWY 28C.", Run("DEPG RWY 28C, TWR FREQ 128.3.", One(FrequencyRole.Tower, Remove)));
