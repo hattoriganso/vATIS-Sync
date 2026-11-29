@@ -2,21 +2,6 @@ using System.Text.RegularExpressions;
 
 namespace VatisSync.Core;
 
-public enum DiffKind
-{
-    /// <summary>In both the real-world text and the text for vATIS.</summary>
-    Same,
-
-    /// <summary>In the real-world text but taken out (or replaced) for vATIS.</summary>
-    Removed,
-
-    /// <summary>Not in the real-world text: put in by a replacement, such as a frequency you chose.</summary>
-    Added,
-}
-
-/// <summary>A run of words that all have the same <see cref="DiffKind"/>.</summary>
-public sealed record DiffSegment(string Text, DiffKind Kind);
-
 /// <summary>What one station's D-ATIS looks like for vATIS, and how it differs from the real-world text.</summary>
 /// <param name="Available">Real-world D-ATIS exists for it and is recent enough to use.</param>
 /// <param name="Problem">When not available, why (ready to show the user).</param>
@@ -79,8 +64,8 @@ public sealed class DatisPreviewBuilder(DatisCache datis, IReplacementSource rep
 
         var raw = DatisFormatter.Format(key, entries, now); // the same text with no rules and no frequency changes
         return new StationPreview(key, true, null, letter, source?.Issued, final.AirportConditions, final.Notams,
-            WordDiff.Unified(raw.AirportConditions, final.AirportConditions),
-            WordDiff.Unified(raw.Notams, final.Notams));
+            WordDiff.Diff(raw.AirportConditions, final.AirportConditions),
+            WordDiff.Diff(raw.Notams, final.Notams));
     }
 }
 

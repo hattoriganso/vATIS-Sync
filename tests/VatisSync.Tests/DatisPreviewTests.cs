@@ -244,7 +244,7 @@ public class DatisPreviewTests
     [Fact]
     public void Unified_diff_marks_removed_added_and_same_words_and_joins_neighbours()
     {
-        var segments = WordDiff.Unified("A B C D E", "A X Y D E F");
+        var segments = WordDiff.Diff("A B C D E", "A X Y D E F");
 
         Assert.Equal(
             [("A", DiffKind.Same), ("B C", DiffKind.Removed), ("X Y", DiffKind.Added), ("D E", DiffKind.Same), ("F", DiffKind.Added)],
@@ -254,9 +254,9 @@ public class DatisPreviewTests
     [Fact]
     public void Unified_diff_of_identical_or_empty_texts_is_simple()
     {
-        Assert.Equal([new DiffSegment("A B", DiffKind.Same)], WordDiff.Unified("A B", "A  B"));
-        Assert.Empty(WordDiff.Unified("", null));
-        Assert.Equal([new DiffSegment("A", DiffKind.Removed)], WordDiff.Unified("A", ""));
+        Assert.Equal([new DiffSegment("A B", DiffKind.Same)], WordDiff.Diff("A B", "A  B"));
+        Assert.Empty(WordDiff.Diff("", null));
+        Assert.Equal([new DiffSegment("A", DiffKind.Removed)], WordDiff.Diff("A", ""));
     }
 
     // ---- the discovery tells the window which stations each airport has ----

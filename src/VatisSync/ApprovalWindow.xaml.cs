@@ -3,6 +3,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
+using VatisSync.Controls;
 using VatisSync.Core;
 using VatisSync.Services;
 
@@ -69,13 +70,13 @@ public partial class ApprovalWindow : Window
             section.Children.Add(label);
         }
 
-        var (oldWords, newWords) = WordDiff.Compare(change.CurrentConditions, change.NewConditions);
+        var diff = WordDiff.Diff(change.CurrentConditions, change.NewConditions);
         var panes = new Grid();
         panes.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         panes.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
         panes.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        var left = Pane(Messages.Get(Msg.ApprovalNow), oldWords, "ErrorText", "ErrorWash", scrolls: !several);
-        var right = Pane(Messages.Get(Msg.ApprovalNew), newWords, "SuccessText", "SuccessWash", scrolls: !several);
+        var left = Pane(Messages.Get(Msg.ApprovalNow), diff, DiffSide.Before, scrolls: !several);
+        var right = Pane(Messages.Get(Msg.ApprovalNew), diff, DiffSide.After, scrolls: !several);
         Grid.SetColumn(right, 2);
         panes.Children.Add(left);
         panes.Children.Add(right);
@@ -84,15 +85,15 @@ public partial class ApprovalWindow : Window
     }
 
     /// <summary>A titled box of text. A lone station's box scrolls by itself; with several, the whole window scrolls instead.</summary>
-    private UIElement Pane(string title, IReadOnlyList<DiffWord> words, string textKey, string washKey, bool scrolls)
+    private UIElement Pane(string title, IReadOnlyList<DiffSegment> diff, DiffSide side, bool scrolls)
     {
-        var text = new TextBlock
+        var text = new DiffTextBlock
         {
             TextWrapping = TextWrapping.Wrap, Padding = new Thickness(10, 8, 10, 8),
             FontFamily = new FontFamily("Consolas"), FontSize = 12, LineHeight = 19,
+            Side = side, Segments = diff,
         };
         text.SetResourceReference(TextElement.ForegroundProperty, "TextStrong");
-        Fill(text, words, textKey, washKey);
 
         var box = new Border { CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), ClipToBounds = true };
         box.SetResourceReference(Border.BorderBrushProperty, "CodeBorder");
@@ -102,7 +103,7 @@ public partial class ApprovalWindow : Window
             {
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 420, Content = text,
             };
-            MakeTextStop(scroller, title, string.Join(" ", words.Select(w => w.Text)));
+            MakeTextStop(scroller, title, diff.TextOf(side));
             // The box clips, which would cut the focus ring off, so the box's own border shows the focus instead.
             scroller.FocusVisualStyle = null;
             scroller.IsKeyboardFocusedChanged += (_, e) =>
@@ -135,32 +136,6 @@ public partial class ApprovalWindow : Window
         AutomationProperties.SetName(scroller, name);
         if (text.Length > 0) AutomationProperties.SetHelpText(scroller, text);
         _textStops.Add(scroller);
-    }
-
-    /// <summary>
-    /// Writes the words, with each run of changed words highlighted as one phrase (the spaces between them included, the one
-    /// after the last left out so the highlight ends at the text). Colors come from the palette.
-    /// </summary>
-    private static void Fill(TextBlock target, IReadOnlyList<DiffWord> words, string textKey, string washKey)
-    {
-        target.Inlines.Clear();
-        for (var i = 0; i < words.Count; i++)
-        {
-            if (!words[i].Changed)
-            {
-                target.Inlines.Add(new Run(words[i].Text + " "));
-                continue;
-            }
-
-            var phrase = new List<string>();
-            while (i < words.Count && words[i].Changed) phrase.Add(words[i++].Text);
-            i--;
-            var run = new Run(string.Join(" ", phrase)) { FontWeight = FontWeights.SemiBold };
-            run.SetResourceReference(TextElement.ForegroundProperty, textKey);
-            run.SetResourceReference(TextElement.BackgroundProperty, washKey);
-            target.Inlines.Add(run);
-            target.Inlines.Add(new Run(" "));
-        }
     }
 
     private void Answer(ApprovalDecision decision)
