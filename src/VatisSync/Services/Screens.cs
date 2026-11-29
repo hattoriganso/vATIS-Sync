@@ -62,7 +62,7 @@ public static class Screens
     {
         var choices = new List<ScreenChoice> { new("", "Main screen") };
         choices.AddRange(connected.Select((s, i) => new ScreenChoice(s.DeviceName,
-            $"Screen {i + 1},{s.Width} × {s.Height}{(s.IsPrimary ? " (main)" : "")}")));
+            $"Screen {i + 1}, {s.Width} × {s.Height}{(s.IsPrimary ? " (main)" : "")}")));
         if (!string.IsNullOrEmpty(saved) && connected.All(s => !string.Equals(s.DeviceName, saved, StringComparison.OrdinalIgnoreCase)))
             choices.Add(new ScreenChoice(saved, "A screen that is not connected (using the main screen)"));
         return choices;
