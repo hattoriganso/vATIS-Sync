@@ -58,10 +58,10 @@ public class BuiltInRulesTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void Parse_allows_comments_and_expands_the_sentence_placeholder()
+    public void Parse_reads_the_rules_file_and_expands_the_sentence_placeholder()
     {
-        var rules = BuiltInRules.Parse(
-            "{ // c\n \"rules\":[{\"id\":\"x\",\"name\":\"X\",\"patterns\":[\"{S}FOO{S}\"],},] }");
+        var rules = BuiltInRules.Parse("<!-- c --><rules><rule id=\"x\"><pattern>{S}FOO{S}</pattern></rule></rules>");
+        Assert.Equal("x", Assert.Single(rules).Id);
         var pattern = BuiltInRules.PatternsFor(rules, []).Single().Key;
         Assert.DoesNotContain("{S}", pattern);
         Assert.Matches(pattern, "SOMETHING FOO ELSE");

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Built-in cleanup rules that apply to every airport. The user can switch each one off by id.
+  Each rule has one or more regular expressions that are applied in order; every match is removed
+  (the formatter also swallows a trailing , . ;). Patterns use the placeholder {S} for "a sentence
+  fragment": anything up to a period, except periods inside numbers such as 118.3.
+
+  A pattern is element text, so < and & would have to be written &lt; and &amp;.
+  Each rule's name and description, shown in Settings, are in Messages/Messages.resx as rule.<id>.name and
+  rule.<id>.description.
+-->
+<rules>
+  <rule id="flight-service-pointers">
+    <pattern>{S}\b(?:A?FSS|FLIGHT SERVICE|HAZD? WX|HAZARDOUS WX)\b{S}</pattern>
+  </rule>
+  <rule id="drone-laser-reports">
+    <pattern>{S}\b(?:UAS|UAV|DRONES?|LASER)\b{S}</pattern>
+  </rule>
+  <rule id="tfr-notam-pointers">
+    <pattern>\s*\bCHECK NOTAMS\b(?: FOR ADNL INFO)?(?=\.\.\.)</pattern>
+    <pattern>{S}\bTFR IN EFFECT\b{S}</pattern>
+  </rule>
+</rules>

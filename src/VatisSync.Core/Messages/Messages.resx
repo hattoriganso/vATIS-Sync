@@ -1091,4 +1091,24 @@
     <value>Hide this for a few minutes. It comes back if the change is still waiting.</value>
     <comment>Corner review strip. Tooltip</comment>
   </data>
+
+  <!-- The built-in cleanup rules, as Settings lists them: rule.<id>.name and rule.<id>.description, one pair per rule in Rules/builtin-rules.xml -->
+  <data name="rule.flight-service-pointers.name" xml:space="preserve">
+    <value>Flight Service / hazardous weather pointers</value>
+  </data>
+  <data name="rule.flight-service-pointers.description" xml:space="preserve">
+    <value>Removes sentences that send pilots to Flight Service for hazardous weather information, which has no meaning on VATSIM.</value>
+  </data>
+  <data name="rule.drone-laser-reports.name" xml:space="preserve">
+    <value>Drone, UAS and laser reports</value>
+  </data>
+  <data name="rule.drone-laser-reports.description" xml:space="preserve">
+    <value>Removes sentences about drone, UAS or laser activity.</value>
+  </data>
+  <data name="rule.tfr-notam-pointers.name" xml:space="preserve">
+    <value>TFR notices and "check NOTAMs" pointers</value>
+  </data>
+  <data name="rule.tfr-notam-pointers.description" xml:space="preserve">
+    <value>Removes "TFR IN EFFECT" sentences and the "CHECK NOTAMS" pointer (NOTAMs are not available on VATSIM).</value>
+  </data>
 </root>

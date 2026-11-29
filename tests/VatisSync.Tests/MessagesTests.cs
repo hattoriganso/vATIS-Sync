@@ -14,7 +14,7 @@ public class MessagesTests
     [Fact]
     public void Every_text_in_the_file_is_used_by_the_code()
     {
-        var known = Msg.All.Select(k => k.Id).Concat(XamlKeys().Select(k => k.Key)).ToHashSet();
+        var known = Msg.All.Select(k => k.Id).Concat(XamlKeys().Select(k => k.Key)).Concat(RuleKeys()).ToHashSet();
         var unused = Messages.Raw.Keys.Where(k => !known.Contains(k)).ToList();
         Assert.True(unused.Count == 0, "In Messages.resx but never used (typo in the key, or a leftover): " + string.Join(", ", unused));
     }
@@ -84,6 +84,16 @@ public class MessagesTests
     {
         Assert.Equal("Connected {station}.", Messages.Get(Msg.EngineConnected, new { other = 1 }));
         Assert.Equal("no.such.key", Messages.Get(new MessageKey("no.such.key")));
+    }
+
+    private static IEnumerable<string> RuleKeys() =>
+        BuiltInRules.All.SelectMany(r => new[] { BuiltInRule.NameKey(r.Id).Id, BuiltInRule.DescriptionKey(r.Id).Id });
+
+    [Fact]
+    public void Every_built_in_rule_has_a_name_and_a_description()
+    {
+        var missing = RuleKeys().Where(k => !Messages.Raw.ContainsKey(k)).ToList();
+        Assert.True(missing.Count == 0, "No text in Messages.resx for: " + string.Join(", ", missing));
     }
 
     // ---- the window's own labels, written in XAML as {t:Text key} ----
