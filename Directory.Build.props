@@ -7,4 +7,10 @@
     <NuGetAuditLevel>low</NuGetAuditLevel>
   </PropertyGroup>
 
+  <!-- Shown in the file properties of the built exe and dlls. -->
+  <PropertyGroup>
+    <Copyright>Copyright (c) 2026 Gustavo Valdez</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+
 </Project>
