@@ -1,8 +1,7 @@
 ﻿<Window x:Class="VatisSync.ApprovalWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:t="clr-namespace:VatisSync"
-        Title="{t:Text review-window.approve-atis-change}" Width="780" SizeToContent="Height" MinWidth="560" MinHeight="300" MaxHeight="760"
+        xmlns:t="clr-namespace:VatisSync" Width="780" SizeToContent="Height" MinWidth="560" MinHeight="300" MaxHeight="760"
         Topmost="True" ShowInTaskbar="True" WindowStartupLocation="CenterScreen"
         FontFamily="Segoe UI" FontSize="13"
         Background="{DynamicResource PageBackground}" Foreground="{DynamicResource TextPrimary}">

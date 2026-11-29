@@ -66,13 +66,8 @@ public static class Msg
     // The status word under each airport in the list
     public static readonly MessageKey AirportNotStarted = new("airport.not-started");
     public static readonly MessageKey AirportOffline = new("airport.offline");
-    public static readonly MessageKey AirportLive = new("airport.live");
-    public static readonly MessageKey AirportNoDatis = new("airport.no-datis");
-    public static readonly MessageKey AirportDisregarded = new("airport.disregarded");
-    public static readonly MessageKey AirportReview = new("airport.review");
     public static readonly MessageKey AirportNotInProfile = new("airport.not-in-profile");
     public static readonly MessageKey AirportNotInProfileTip = new("airport.not-in-profile-tip");
-    public static readonly MessageKey AirportReviewTip = new("airport.review-tip");
     public static readonly MessageKey AirportDisregardedTip = new("airport.disregarded-tip");
     public static readonly MessageKey AirportLiveNoDatisTip = new("airport.live-no-datis-tip");
     public static readonly MessageKey AirportOfflineNoDatisTip = new("airport.offline-no-datis-tip");
@@ -80,11 +75,12 @@ public static class Msg
     // The stations table on the Overview
     public static readonly MessageKey StationConnected = new("station.connected");
     public static readonly MessageKey StationNotConnected = new("station.not-connected");
-    public static readonly MessageKey StationLive = new("station.live");
-    public static readonly MessageKey StationNoDatis = new("station.no-datis");
-    public static readonly MessageKey StationDisregarded = new("station.disregarded");
-    public static readonly MessageKey StationReview = new("station.review");
-    public static readonly MessageKey StationReviewTip = new("station.review-tip");
+    // The words for a station's state, the same in the airport list, the stations table and their tooltips
+    public static readonly MessageKey StateLive = new("state.live");
+    public static readonly MessageKey StateNoDatis = new("state.no-datis");
+    public static readonly MessageKey StateDisregarded = new("state.disregarded");
+    public static readonly MessageKey StateReview = new("state.review");
+    public static readonly MessageKey StateReviewTip = new("state.review-tip");
     public static readonly MessageKey StationDisregardedTip = new("station.disregarded-tip");
 
     // Status line

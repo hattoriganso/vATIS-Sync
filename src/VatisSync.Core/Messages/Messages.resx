@@ -85,19 +85,19 @@
     <value>Offline</value>
     <comment>The real-world D-ATIS text has been written into its vATIS station(s), but the ATIS is not connected.</comment>
   </data>
-  <data name="airport.live" xml:space="preserve">
+  <data name="state.live" xml:space="preserve">
     <value>Live</value>
     <comment>At least one of its stations is connected with the real-world text, so the ATIS is live on VATSIM.</comment>
   </data>
-  <data name="airport.no-datis" xml:space="preserve">
+  <data name="state.no-datis" xml:space="preserve">
     <value>No D-ATIS available</value>
     <comment>There is no current real-world D-ATIS for it: amber when a station is live, grey when none is.</comment>
   </data>
-  <data name="airport.disregarded" xml:space="preserve">
+  <data name="state.disregarded" xml:space="preserve">
     <value>Disregarded</value>
     <comment>A change you disregarded is still waiting: vATIS differs from the real-world ATIS.</comment>
   </data>
-  <data name="airport.review" xml:space="preserve">
+  <data name="state.review" xml:space="preserve">
     <value>Needs review</value>
     <comment>A runway change is waiting for your review: nothing has been written for this airport.</comment>
   </data>
@@ -109,9 +109,9 @@
     <value>No longer in your vATIS profile. Its settings are kept.</value>
     <comment>Tooltips on those words, and on the name of an airport that left the profile</comment>
   </data>
-  <data name="airport.review-tip" xml:space="preserve">
-    <value>A runway change is waiting for your review. Nothing has been written for this airport.</value>
-    <comment>Tooltips on those words, and on the name of an airport that left the profile</comment>
+  <data name="state.review-tip" xml:space="preserve">
+    <value>A runway change is waiting for your review. Nothing is written for this airport until you decide.</value>
+    <comment>Tooltip on Needs review, in the airport list and in the stations table.</comment>
   </data>
   <data name="airport.disregarded-tip" xml:space="preserve">
     <value>You disregarded a change, so vATIS differs from the real-world ATIS.</value>
@@ -132,26 +132,6 @@
   <data name="station.not-connected" xml:space="preserve">
     <value>Not connected</value>
     <comment>The stations table on the Overview: the Connection column, then the D-ATIS column (empty when there is nothing to say)</comment>
-  </data>
-  <data name="station.live" xml:space="preserve">
-    <value>Live</value>
-    <comment>The stations table on the Overview: the Connection column, then the D-ATIS column (empty when there is nothing to say)</comment>
-  </data>
-  <data name="station.no-datis" xml:space="preserve">
-    <value>No D-ATIS available</value>
-    <comment>The stations table on the Overview: the Connection column, then the D-ATIS column (empty when there is nothing to say)</comment>
-  </data>
-  <data name="station.disregarded" xml:space="preserve">
-    <value>Disregarded</value>
-    <comment>The stations table on the Overview: the Connection column, then the D-ATIS column (empty when there is nothing to say)</comment>
-  </data>
-  <data name="station.review" xml:space="preserve">
-    <value>Needs review</value>
-    <comment>The stations table on the Overview: the Connection column, then the D-ATIS column (empty when there is nothing to say)</comment>
-  </data>
-  <data name="station.review-tip" xml:space="preserve">
-    <value>A runway change is waiting for your review. Nothing has been written for this airport.</value>
-    <comment>Tooltips on the D-ATIS column</comment>
   </data>
   <data name="station.disregarded-tip" xml:space="preserve">
     <value>You disregarded a change, so vATIS differs from the real-world ATIS. Resync is on the airport's page.</value>
@@ -204,7 +184,7 @@
     <comment>The age in the line above.   {count}</comment>
   </data>
   <data name="summary.status-review" xml:space="preserve">
-    <value>Needs review: a runway change is waiting for you. Nothing has been written for this airport.</value>
+    <value>Needs review: a runway change is waiting for your review. Nothing is written for this airport until you decide.</value>
     <comment>Under each station's name on the Summary tab: where it stands in vATIS.   {time} is when the text was written</comment>
   </data>
   <data name="summary.status-disregarded" xml:space="preserve">
@@ -701,13 +681,9 @@
     <value>Start or stop syncing</value>
     <comment>Main window. Screen reader name. TOP BAR: always visible</comment>
   </data>
-  <data name="main.settings" xml:space="preserve">
+  <data name="window.settings" xml:space="preserve">
     <value>Settings</value>
     <comment>Main window. Tooltip</comment>
-  </data>
-  <data name="main.overview-name" xml:space="preserve">
-    <value>Overview</value>
-    <comment>Main window. Screen reader name. A real button, so Tab, Enter and Space reach it. Styled like an airport row (see SidebarTile in App.xaml).</comment>
   </data>
   <data name="main.airports" xml:space="preserve">
     <value>Airports</value>
@@ -781,7 +757,7 @@
     <value>Nothing yet. What the app does shows up here.</value>
     <comment>Main window. Shown while the log is empty, so an empty box never looks broken</comment>
   </data>
-  <data name="main.review" xml:space="preserve">
+  <data name="window.review" xml:space="preserve">
     <value>Review</value>
     <comment>Main window. A runway change is waiting for the controller. Nothing is written for this airport until they decide.</comment>
   </data>
@@ -845,7 +821,7 @@
     <value>Each airport follows the defaults chosen under Settings (the gear). Untick "Use the default settings" to set an airport's own.</value>
     <comment>Main window</comment>
   </data>
-  <data name="main.rules" xml:space="preserve">
+  <data name="window.rules" xml:space="preserve">
     <value>Rules</value>
     <comment>Main window</comment>
   </data>
@@ -871,10 +847,6 @@
   </data>
 
   <!-- Settings window: the labels, buttons and hints written into its XAML -->
-  <data name="settings.settings" xml:space="preserve">
-    <value>Settings</value>
-    <comment>Settings window. Window title</comment>
-  </data>
   <data name="settings.changes-are-saved-automatically" xml:space="preserve">
     <value>Changes are saved automatically.</value>
     <comment>Settings window. Footer: the one place that says changes are kept, the "applies at next start" warning, and Close</comment>
@@ -1063,10 +1035,6 @@
     <value>Otherwise connect every D-ATIS station in my open vATIS profile (up to the limit)</value>
     <comment>Settings window</comment>
   </data>
-  <data name="settings.rules" xml:space="preserve">
-    <value>Rules</value>
-    <comment>Settings window. RULES</comment>
-  </data>
   <data name="settings.default-rules-for-all-airports" xml:space="preserve">
     <value>Default rules for all airports</value>
     <comment>Settings window. RULES</comment>
@@ -1093,10 +1061,6 @@
   </data>
 
   <!-- Review window: the labels, buttons and hints written into its XAML -->
-  <data name="review-window.approve-atis-change" xml:space="preserve">
-    <value>Approve ATIS change</value>
-    <comment>Review window. Window title</comment>
-  </data>
   <data name="review-window.disregard-and-do-not-ask-about-name" xml:space="preserve">
     <value>Disregard, and do not ask about this airport again this session</value>
     <comment>Review window. Screen reader name. One section per connected station that would change; filled in code (see ApprovalWindow.xaml.cs)</comment>
@@ -1126,9 +1090,5 @@
   <data name="strip.hide-this-for-a-few-minutes" xml:space="preserve">
     <value>Hide this for a few minutes. It comes back if the change is still waiting.</value>
     <comment>Corner review strip. Tooltip</comment>
-  </data>
-  <data name="strip.review" xml:space="preserve">
-    <value>Review</value>
-    <comment>Corner review strip</comment>
   </data>
 </root>

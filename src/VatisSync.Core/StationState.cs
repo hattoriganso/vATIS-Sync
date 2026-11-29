@@ -43,10 +43,10 @@ public static class StationStateText
     /// <summary>The status word under an airport in the list. Not being in the profile outranks every state.</summary>
     public static string Airport(StationState state, bool notInProfile) => Messages.Get(notInProfile ? Msg.AirportNotInProfile : state switch
     {
-        StationState.Review => Msg.AirportReview,
-        StationState.Disregarded => Msg.AirportDisregarded,
-        StationState.LiveNoDatis or StationState.OfflineNoDatis => Msg.AirportNoDatis,
-        StationState.Live => Msg.AirportLive,
+        StationState.Review => Msg.StateReview,
+        StationState.Disregarded => Msg.StateDisregarded,
+        StationState.LiveNoDatis or StationState.OfflineNoDatis => Msg.StateNoDatis,
+        StationState.Live => Msg.StateLive,
         StationState.Offline => Msg.AirportOffline,
         _ => Msg.AirportNotStarted,
     });
@@ -54,7 +54,7 @@ public static class StationStateText
     /// <summary>The tooltip on that word, or null when the word says it all (for an airport not in the profile it is on its name: <see cref="NotInProfileTip"/>).</summary>
     public static string? AirportTip(StationState state, bool notInProfile) => notInProfile ? null : state switch
     {
-        StationState.Review => Messages.Get(Msg.AirportReviewTip),
+        StationState.Review => Messages.Get(Msg.StateReviewTip),
         StationState.Disregarded => Messages.Get(Msg.AirportDisregardedTip),
         StationState.LiveNoDatis => Messages.Get(Msg.AirportLiveNoDatisTip),
         StationState.OfflineNoDatis => Messages.Get(Msg.AirportOfflineNoDatisTip),
@@ -67,17 +67,17 @@ public static class StationStateText
     /// <summary>The D-ATIS column of the stations table; empty when there is nothing to say.</summary>
     public static string Row(StationState state) => state switch
     {
-        StationState.Review => Messages.Get(Msg.StationReview),
-        StationState.Disregarded => Messages.Get(Msg.StationDisregarded),
-        StationState.LiveNoDatis or StationState.OfflineNoDatis => Messages.Get(Msg.StationNoDatis),
-        StationState.Live => Messages.Get(Msg.StationLive),
+        StationState.Review => Messages.Get(Msg.StateReview),
+        StationState.Disregarded => Messages.Get(Msg.StateDisregarded),
+        StationState.LiveNoDatis or StationState.OfflineNoDatis => Messages.Get(Msg.StateNoDatis),
+        StationState.Live => Messages.Get(Msg.StateLive),
         _ => "",
     };
 
     /// <summary>The tooltip on that column, or null.</summary>
     public static string? RowTip(StationState state) => state switch
     {
-        StationState.Review => Messages.Get(Msg.StationReviewTip),
+        StationState.Review => Messages.Get(Msg.StateReviewTip),
         StationState.Disregarded => Messages.Get(Msg.StationDisregardedTip),
         _ => null,
     };

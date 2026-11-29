@@ -62,8 +62,8 @@ public class StationStateTests
             Assert.Null(StationStateText.AirportTip(state, notInProfile: true)); // that tooltip is on the airport's name
             Assert.False(string.IsNullOrWhiteSpace(StationStateText.Summary(Station(), "")), state.ToString());
         }
-        Assert.Equal(Messages.Get(Msg.AirportNoDatis), StationStateText.Airport(StationState.OfflineNoDatis, false));
-        Assert.Equal(Messages.Get(Msg.AirportNoDatis), StationStateText.Airport(StationState.LiveNoDatis, false));
+        Assert.Equal(Messages.Get(Msg.StateNoDatis), StationStateText.Airport(StationState.OfflineNoDatis, false));
+        Assert.Equal(Messages.Get(Msg.StateNoDatis), StationStateText.Airport(StationState.LiveNoDatis, false));
         Assert.Equal("", StationStateText.Row(StationState.Offline));
         Assert.Equal("", StationStateText.Row(StationState.NotStarted));
     }

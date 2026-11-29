@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:t="clr-namespace:VatisSync"
         xmlns:vm="clr-namespace:VatisSync.ViewModels"
-        Title="{t:Text settings.settings}" Width="640" Height="620" MinWidth="520" MinHeight="420"
+        Title="{t:Text window.settings}" Width="640" Height="620" MinWidth="520" MinHeight="420"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         FontFamily="Segoe UI" FontSize="13" Background="{DynamicResource WindowBackground}"
         Foreground="{DynamicResource TextPrimary}">
@@ -209,7 +209,7 @@
             </TabItem>
 
             <!-- RULES -->
-            <TabItem Header="{t:Text settings.rules}" Padding="16,6">
+            <TabItem Header="{t:Text window.rules}" Padding="16,6">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="20,16,20,20">
                         <TextBlock Text="{t:Text settings.default-rules-for-all-airports}" Style="{StaticResource CardTitle}" Margin="0,0,0,2"/>

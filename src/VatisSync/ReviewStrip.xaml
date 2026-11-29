@@ -27,7 +27,7 @@
                      offer the same Review for anyone who works without the mouse. -->
                 <Button x:Name="LaterButton" Content="{t:Text strip.later}" Focusable="False" Padding="12,5" Margin="0,0,8,0"
                         Click="OnLater" ToolTip="{t:Text strip.hide-this-for-a-few-minutes}"/>
-                <Button x:Name="ReviewButton" Content="{t:Text strip.review}" Focusable="False" Padding="14,5" FontWeight="SemiBold"
+                <Button x:Name="ReviewButton" Content="{t:Text window.review}" Focusable="False" Padding="14,5" FontWeight="SemiBold"
                         Style="{StaticResource PrimaryButton}" Click="OnReview"/>
             </StackPanel>
         </Grid>
