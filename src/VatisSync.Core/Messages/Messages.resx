@@ -683,4 +683,452 @@
     <value>Could not read atis.info response: {reason}</value>
     <comment>Why the real-world D-ATIS could not be downloaded; shown inside the messages about it.   {status}, {mb}, {reason}, {error}</comment>
   </data>
+
+  <!-- Main window: the labels, buttons and hints written into its XAML -->
+  <data name="main.vatis-sync" xml:space="preserve">
+    <value>vATIS-Sync</value>
+    <comment>Main window. Window title</comment>
+  </data>
+  <data name="main.dismiss" xml:space="preserve">
+    <value>Dismiss</value>
+    <comment>Main window. Tooltip. Worth knowing, not a problem: the app's own blue, not a warning's amber</comment>
+  </data>
+  <data name="main.dismiss-message-name" xml:space="preserve">
+    <value>Dismiss message</value>
+    <comment>Main window. Screen reader name. Worth knowing, not a problem: the app's own blue, not a warning's amber</comment>
+  </data>
+  <data name="main.start-or-stop-syncing-name" xml:space="preserve">
+    <value>Start or stop syncing</value>
+    <comment>Main window. Screen reader name. TOP BAR: always visible</comment>
+  </data>
+  <data name="main.settings" xml:space="preserve">
+    <value>Settings</value>
+    <comment>Main window. Tooltip</comment>
+  </data>
+  <data name="main.overview-name" xml:space="preserve">
+    <value>Overview</value>
+    <comment>Main window. Screen reader name. A real button, so Tab, Enter and Space reach it. Styled like an airport row (see SidebarTile in App.xaml).</comment>
+  </data>
+  <data name="main.airports" xml:space="preserve">
+    <value>Airports</value>
+    <comment>Main window</comment>
+  </data>
+  <data name="main.no-airports-yet" xml:space="preserve">
+    <value>No airports yet</value>
+    <comment>Main window. Nothing listed yet: they appear as soon as the profile can be read</comment>
+  </data>
+  <data name="main.they-appear-here-as-soon-as" xml:space="preserve">
+    <value>They appear here as soon as the app can read the profile open in vATIS.</value>
+    <comment>Main window. Nothing listed yet: they appear as soon as the profile can be read</comment>
+  </data>
+  <data name="main.all-your-stations-and-the-activity" xml:space="preserve">
+    <value>All your stations and the activity log</value>
+    <comment>Main window. The page fills the window; when the window is too short it keeps a minimum height and scrolls instead of crushing the table and log</comment>
+  </data>
+  <data name="main.last-sync" xml:space="preserve">
+    <value>Last sync</value>
+    <comment>Main window. The two times that matter most on this page: small label over a clear value</comment>
+  </data>
+  <data name="main.next-sync" xml:space="preserve">
+    <value>Next sync</value>
+    <comment>Main window</comment>
+  </data>
+  <data name="main.your-stations" xml:space="preserve">
+    <value>Your stations</value>
+    <comment>Main window</comment>
+  </data>
+  <data name="main.station" xml:space="preserve">
+    <value>Station</value>
+    <comment>Main window. Column header, left-aligned like the cells under it. The widths here and in the row template must match.</comment>
+  </data>
+  <data name="main.connection" xml:space="preserve">
+    <value>Connection</value>
+    <comment>Main window. Column header, left-aligned like the cells under it. The widths here and in the row template must match.</comment>
+  </data>
+  <data name="main.d-atis" xml:space="preserve">
+    <value>D-ATIS</value>
+    <comment>Main window. Column header, left-aligned like the cells under it. The widths here and in the row template must match.</comment>
+  </data>
+  <data name="main.updated" xml:space="preserve">
+    <value>Updated</value>
+    <comment>Main window. Column header, left-aligned like the cells under it. The widths here and in the row template must match.</comment>
+  </data>
+  <data name="main.no-stations-yet" xml:space="preserve">
+    <value>No stations yet</value>
+    <comment>Main window. Shown while the list is empty, which is until syncing has started</comment>
+  </data>
+  <data name="main.press-start-your-stations-show-up" xml:space="preserve">
+    <value>Press Start. Your stations show up here once vATIS-Sync has read them.</value>
+    <comment>Main window</comment>
+  </data>
+  <data name="main.clear" xml:space="preserve">
+    <value>Clear</value>
+    <comment>Main window</comment>
+  </data>
+  <data name="main.open-log-folder" xml:space="preserve">
+    <value>Open log folder</value>
+    <comment>Main window</comment>
+  </data>
+  <data name="main.the-log-here-is-cleared-when" xml:space="preserve">
+    <value>The Log here is cleared when you close the app. The log files in this folder are kept for 14 days.</value>
+    <comment>Main window. Tooltip</comment>
+  </data>
+  <data name="main.log" xml:space="preserve">
+    <value>Log</value>
+    <comment>Main window</comment>
+  </data>
+  <data name="main.nothing-yet-what-the-app-does" xml:space="preserve">
+    <value>Nothing yet. What the app does shows up here.</value>
+    <comment>Main window. Shown while the log is empty, so an empty box never looks broken</comment>
+  </data>
+  <data name="main.review" xml:space="preserve">
+    <value>Review</value>
+    <comment>Main window. A runway change is waiting for the controller. Nothing is written for this airport until they decide.</comment>
+  </data>
+  <data name="main.review-the-runway-change-waiting-for-name" xml:space="preserve">
+    <value>Review the runway change waiting for this airport</value>
+    <comment>Main window. Screen reader name. A runway change is waiting for the controller. Nothing is written for this airport until they decide.</comment>
+  </data>
+  <data name="main.a-runway-change-is-waiting-for" xml:space="preserve">
+    <value>A runway change is waiting for your review. Nothing is written for this airport until you decide; the other airports carry on.</value>
+    <comment>Main window. A runway change is waiting for the controller. Nothing is written for this airport until they decide.</comment>
+  </data>
+  <data name="main.resync" xml:space="preserve">
+    <value>Resync</value>
+    <comment>Main window. A change was disregarded: vATIS differs from the real-world ATIS until the controller resyncs</comment>
+  </data>
+  <data name="main.resync-this-airport-with-the-real-name" xml:space="preserve">
+    <value>Resync this airport with the real-world ATIS</value>
+    <comment>Main window. Screen reader name. A change was disregarded: vATIS differs from the real-world ATIS until the controller resyncs</comment>
+  </data>
+  <data name="main.you-disregarded-a-change-so-vatis" xml:space="preserve">
+    <value>You disregarded a change, so vATIS differs from the real-world ATIS. Resync shows you the change again so you can apply it.</value>
+    <comment>Main window. A change was disregarded: vATIS differs from the real-world ATIS until the controller resyncs</comment>
+  </data>
+  <data name="main.this-airport-is-no-longer-in" xml:space="preserve">
+    <value>This airport is no longer in your vATIS profile. Its settings are saved and come back if it returns, but nothing is synced for it.</value>
+    <comment>Main window</comment>
+  </data>
+  <data name="main.summary" xml:space="preserve">
+    <value>Summary</value>
+    <comment>Main window</comment>
+  </data>
+  <data name="main.update-now" xml:space="preserve">
+    <value>Update now</value>
+    <comment>Main window. The action sits next to the preview it refreshes, not at the far edge</comment>
+  </data>
+  <data name="main.show-what-was-changed-from-the" xml:space="preserve">
+    <value>Show what was changed from the real-world text</value>
+    <comment>Main window. The action sits next to the preview it refreshes, not at the far edge</comment>
+  </data>
+  <data name="main.removed" xml:space="preserve">
+    <value>removed</value>
+    <comment>Main window. The action sits next to the preview it refreshes, not at the far edge</comment>
+  </data>
+  <data name="main.put-in" xml:space="preserve">
+    <value>put in</value>
+    <comment>Main window. The action sits next to the preview it refreshes, not at the far edge</comment>
+  </data>
+  <data name="main.unchanged" xml:space="preserve">
+    <value>unchanged</value>
+    <comment>Main window. The action sits next to the preview it refreshes, not at the far edge</comment>
+  </data>
+  <data name="main.airport-conditions" xml:space="preserve">
+    <value>Airport conditions</value>
+    <comment>Main window</comment>
+  </data>
+  <data name="main.notams" xml:space="preserve">
+    <value>NOTAMs</value>
+    <comment>Main window</comment>
+  </data>
+  <data name="main.each-airport-follows-the-defaults-chosen" xml:space="preserve">
+    <value>Each airport follows the defaults chosen under Settings (the gear). Untick "Use the default settings" to set an airport's own.</value>
+    <comment>Main window</comment>
+  </data>
+  <data name="main.rules" xml:space="preserve">
+    <value>Rules</value>
+    <comment>Main window</comment>
+  </data>
+  <data name="main.use-the-default-settings" xml:space="preserve">
+    <value>Use the default settings</value>
+    <comment>Main window</comment>
+  </data>
+  <data name="main.use-the-default-rules-name" xml:space="preserve">
+    <value>Use the default rules</value>
+    <comment>Main window. Screen reader name</comment>
+  </data>
+  <data name="main.frequencies" xml:space="preserve">
+    <value>Frequencies</value>
+    <comment>Main window. Indented under the checkbox that switches them on, so it reads as its contents</comment>
+  </data>
+  <data name="main.use-the-default-frequencies-name" xml:space="preserve">
+    <value>Use the default frequencies</value>
+    <comment>Main window. Screen reader name. Indented under the checkbox that switches them on, so it reads as its contents</comment>
+  </data>
+  <data name="main.keep-the-text-remove-the-instruction" xml:space="preserve">
+    <value>Keep the text, remove the instruction, or replace the frequency with one you type. The ATIS and Flight Service frequencies are never changed.</value>
+    <comment>Main window. Indented under the checkbox that switches them on, so it reads as its contents</comment>
+  </data>
+
+  <!-- Settings window: the labels, buttons and hints written into its XAML -->
+  <data name="settings.settings" xml:space="preserve">
+    <value>Settings</value>
+    <comment>Settings window. Window title</comment>
+  </data>
+  <data name="settings.changes-are-saved-automatically" xml:space="preserve">
+    <value>Changes are saved automatically.</value>
+    <comment>Settings window. Footer: the one place that says changes are kept, the "applies at next start" warning, and Close</comment>
+  </data>
+  <data name="settings.close" xml:space="preserve">
+    <value>Close</value>
+    <comment>Settings window. Footer: the one place that says changes are kept, the "applies at next start" warning, and Close</comment>
+  </data>
+  <data name="settings.general" xml:space="preserve">
+    <value>General</value>
+    <comment>Settings window. GENERAL</comment>
+  </data>
+  <data name="settings.syncing" xml:space="preserve">
+    <value>Syncing</value>
+    <comment>Settings window. GENERAL</comment>
+  </data>
+  <data name="settings.refresh-every" xml:space="preserve">
+    <value>Refresh every</value>
+    <comment>Settings window. GENERAL</comment>
+  </data>
+  <data name="settings.refresh-interval-in-minutes-name" xml:space="preserve">
+    <value>Refresh interval in minutes</value>
+    <comment>Settings window. Screen reader name. GENERAL</comment>
+  </data>
+  <data name="settings.minutes" xml:space="preserve">
+    <value>minutes</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.open-vatis-for-me-if-it" xml:space="preserve">
+    <value>Open vATIS for me if it is not running</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.changes-to-a-connected-atis" xml:space="preserve">
+    <value>Changes to a connected ATIS</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.when-to-ask-before-changing-the-name" xml:space="preserve">
+    <value>When to ask before changing the ATIS</value>
+    <comment>Settings window. Screen reader name</comment>
+  </data>
+  <data name="settings.when-a-refresh-would-change-the" xml:space="preserve">
+    <value>When a refresh would change the runways or approaches of an ATIS you are connected to, you see what would change and decide. You are not asked about anything else, and the first fill after you press Start never asks.</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.play-a-soft-sound-when-a" xml:space="preserve">
+    <value>Play a soft sound when a change is waiting for my review</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.show-the-review-strip-on" xml:space="preserve">
+    <value>Show the review strip on</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.screen-for-the-review-strip-name" xml:space="preserve">
+    <value>Screen for the review strip</value>
+    <comment>Settings window. Screen reader name</comment>
+  </data>
+  <data name="settings.in-the" xml:space="preserve">
+    <value>in the</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.corner-of-the-screen-for-the-name" xml:space="preserve">
+    <value>Corner of the screen for the review strip</value>
+    <comment>Settings window. Screen reader name</comment>
+  </data>
+  <data name="settings.corner" xml:space="preserve">
+    <value>corner</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.if-i-click-later-remind-me" xml:space="preserve">
+    <value>If I click Later, remind me after</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.minutes-before-the-review-strip-comes-name" xml:space="preserve">
+    <value>Minutes before the review strip comes back after Later</value>
+    <comment>Settings window. Screen reader name</comment>
+  </data>
+  <data name="settings.a-small-strip-appears-there-and" xml:space="preserve">
+    <value>A small strip appears there and never takes the keyboard, so nothing you type can answer it. Click Review when you are ready. The sound is off by default.</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.appearance" xml:space="preserve">
+    <value>Appearance</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.light-dark-or-match-windows-name" xml:space="preserve">
+    <value>Light, dark, or match Windows</value>
+    <comment>Settings window. Screen reader name</comment>
+  </data>
+  <data name="settings.match-windows-follows-your-windows-light" xml:space="preserve">
+    <value>Match Windows follows your Windows light or dark mode and changes with it. The button next to Settings switches it quickly. Windows High Contrast overrides all three.</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.log-files" xml:space="preserve">
+    <value>Log files</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.keep-a-detailed-record-of-what" xml:space="preserve">
+    <value>Keep a detailed record of what vATIS says (helps find problems)</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.everything-in-the-log-is-always" xml:space="preserve">
+    <value>Everything in the Log is always saved to a file, one per day, and kept for 14 days. The detailed record adds every message sent to and received from vATIS, and why each station was written or held. Open the folder with the button above the Log on the Overview.</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.this-app" xml:space="preserve">
+    <value>This app</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.start-syncing-as-soon-as-the" xml:space="preserve">
+    <value>Start syncing as soon as the app opens</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.start-the-app-when-windows-starts" xml:space="preserve">
+    <value>Start the app when Windows starts</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.start-minimized-to-the-tray" xml:space="preserve">
+    <value>Start minimized to the tray</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.keep-running-in-the-tray-when" xml:space="preserve">
+    <value>Keep running in the tray when I close the window</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.connecting" xml:space="preserve">
+    <value>Connecting</value>
+    <comment>Settings window. CONNECTING</comment>
+  </data>
+  <data name="settings.connect-at-most" xml:space="preserve">
+    <value>Connect at most</value>
+    <comment>Settings window. CONNECTING</comment>
+  </data>
+  <data name="settings.maximum-atis-connections-name" xml:space="preserve">
+    <value>Maximum ATIS connections</value>
+    <comment>Settings window. Screen reader name. CONNECTING</comment>
+  </data>
+  <data name="settings.stations-at-once" xml:space="preserve">
+    <value>stations at once</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.which-stations-to-connect-in-this" xml:space="preserve">
+    <value>Which stations to connect, in this order: the airports listed below; otherwise your last CRC position; otherwise every D-ATIS station in your open vATIS profile.</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.connect-only-these-airports-optional" xml:space="preserve">
+    <value>Connect only these airports (optional)</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.airport-code-to-connect-name" xml:space="preserve">
+    <value>Airport code to connect</value>
+    <comment>Settings window. Screen reader name</comment>
+  </data>
+  <data name="settings.four-letters-for-example-kphx" xml:space="preserve">
+    <value>Four letters, for example KPHX</value>
+    <comment>Settings window. Screen reader help</comment>
+  </data>
+  <data name="settings.e-g-kphx" xml:space="preserve">
+    <value>e.g. KPHX</value>
+    <comment>Settings window. A hint of what goes here, shown only while the box is empty. Clicks pass through to the box.</comment>
+  </data>
+  <data name="settings.add" xml:space="preserve">
+    <value>Add</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.remove-selected" xml:space="preserve">
+    <value>Remove selected</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.airports-to-connect-name" xml:space="preserve">
+    <value>Airports to connect</value>
+    <comment>Settings window. Screen reader name</comment>
+  </data>
+  <data name="settings.no-airports-listed-leave-it-empty" xml:space="preserve">
+    <value>No airports listed. Leave it empty to use the options below.</value>
+    <comment>Settings window. Shown while the list is empty, so an empty box never looks broken</comment>
+  </data>
+  <data name="settings.when-no-airports-are-listed" xml:space="preserve">
+    <value>When no airports are listed</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.follow-the-position-i-last-used" xml:space="preserve">
+    <value>Follow the position I last used in CRC</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.otherwise-connect-every-d-atis-station" xml:space="preserve">
+    <value>Otherwise connect every D-ATIS station in my open vATIS profile (up to the limit)</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.rules" xml:space="preserve">
+    <value>Rules</value>
+    <comment>Settings window. RULES</comment>
+  </data>
+  <data name="settings.default-rules-for-all-airports" xml:space="preserve">
+    <value>Default rules for all airports</value>
+    <comment>Settings window. RULES</comment>
+  </data>
+  <data name="settings.every-airport-follows-these-unless-you" xml:space="preserve">
+    <value>Every airport follows these unless you untick "Use the default settings" on its page. Rules clean real-world text that does not make sense on VATSIM.</value>
+    <comment>Settings window. RULES</comment>
+  </data>
+  <data name="settings.open-my-rules-file" xml:space="preserve">
+    <value>Open my rules file</value>
+    <comment>Settings window. RULES</comment>
+  </data>
+  <data name="settings.write-your-own-rules-for-a" xml:space="preserve">
+    <value>Write your own rules for a single airport.</value>
+    <comment>Settings window. RULES</comment>
+  </data>
+  <data name="settings.default-frequencies-for-all-airports" xml:space="preserve">
+    <value>Default frequencies for all airports</value>
+    <comment>Settings window</comment>
+  </data>
+  <data name="settings.real-atis-tells-pilots-to-contact" xml:space="preserve">
+    <value>Real ATIS tells pilots to contact a position on a frequency, and on VATSIM that controller may not be online. For each position choose to keep the text, remove the instruction, or replace the frequency with one you type. The ATIS and Flight Service frequencies are never changed.</value>
+    <comment>Settings window</comment>
+  </data>
+
+  <!-- Review window: the labels, buttons and hints written into its XAML -->
+  <data name="review-window.approve-atis-change" xml:space="preserve">
+    <value>Approve ATIS change</value>
+    <comment>Review window. Window title</comment>
+  </data>
+  <data name="review-window.disregard-and-do-not-ask-about-name" xml:space="preserve">
+    <value>Disregard, and do not ask about this airport again this session</value>
+    <comment>Review window. Screen reader name. One section per connected station that would change; filled in code (see ApprovalWindow.xaml.cs)</comment>
+  </data>
+  <data name="review-window.disregard" xml:space="preserve">
+    <value>Disregard</value>
+    <comment>Review window. One section per connected station that would change; filled in code (see ApprovalWindow.xaml.cs)</comment>
+  </data>
+  <data name="review-window.apply" xml:space="preserve">
+    <value>Apply</value>
+    <comment>Review window. Not the default button: Enter does nothing here, so a stray keypress cannot apply a runway change.</comment>
+  </data>
+
+  <!-- Corner review strip: the labels, buttons and hints written into its XAML -->
+  <data name="strip.vatis-sync-a-change-is-waiting" xml:space="preserve">
+    <value>vATIS-Sync: a change is waiting for your review</value>
+    <comment>Corner review strip. Window title</comment>
+  </data>
+  <data name="strip.waiting-for-your-review" xml:space="preserve">
+    <value>Waiting for your review</value>
+    <comment>Corner review strip</comment>
+  </data>
+  <data name="strip.later" xml:space="preserve">
+    <value>Later</value>
+    <comment>Corner review strip</comment>
+  </data>
+  <data name="strip.hide-this-for-a-few-minutes" xml:space="preserve">
+    <value>Hide this for a few minutes. It comes back if the change is still waiting.</value>
+    <comment>Corner review strip. Tooltip</comment>
+  </data>
+  <data name="strip.review" xml:space="preserve">
+    <value>Review</value>
+    <comment>Corner review strip</comment>
+  </data>
 </root>

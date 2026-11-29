@@ -1,7 +1,8 @@
 ﻿<Window x:Class="VatisSync.ApprovalWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Approve ATIS change" Width="780" SizeToContent="Height" MinWidth="560" MinHeight="300" MaxHeight="760"
+        xmlns:t="clr-namespace:VatisSync"
+        Title="{t:Text review-window.approve-atis-change}" Width="780" SizeToContent="Height" MinWidth="560" MinHeight="300" MaxHeight="760"
         Topmost="True" ShowInTaskbar="True" WindowStartupLocation="CenterScreen"
         FontFamily="Segoe UI" FontSize="13"
         Background="{DynamicResource PageBackground}" Foreground="{DynamicResource TextPrimary}">
@@ -26,10 +27,10 @@
         <StackPanel Grid.Row="2" Margin="0,14,0,0">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button x:Name="MuteButton" Click="Mute_Click" Padding="14,6" Margin="0,0,8,0"
-                        AutomationProperties.Name="Disregard, and do not ask about this airport again this session"/>
-                <Button Content="Disregard" Click="Disregard_Click" Padding="14,6" Margin="0,0,8,0" IsCancel="True"/>
+                        AutomationProperties.Name="{t:Text review-window.disregard-and-do-not-ask-about-name}"/>
+                <Button Content="{t:Text review-window.disregard}" Click="Disregard_Click" Padding="14,6" Margin="0,0,8,0" IsCancel="True"/>
                 <!-- Not the default button: Enter does nothing here, so a stray keypress cannot apply a runway change. -->
-                <Button Content="Apply" Click="Apply_Click" Padding="18,6" FontWeight="SemiBold"
+                <Button Content="{t:Text review-window.apply}" Click="Apply_Click" Padding="18,6" FontWeight="SemiBold"
                         Style="{StaticResource PrimaryButton}"/>
             </StackPanel>
             <TextBlock x:Name="Hint" Margin="0,8,0,0" TextWrapping="Wrap" HorizontalAlignment="Right" TextAlignment="Right"

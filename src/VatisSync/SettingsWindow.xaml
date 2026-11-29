@@ -1,8 +1,9 @@
 ﻿<Window x:Class="VatisSync.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:t="clr-namespace:VatisSync"
         xmlns:vm="clr-namespace:VatisSync.ViewModels"
-        Title="Settings" Width="640" Height="620" MinWidth="520" MinHeight="420"
+        Title="{t:Text settings.settings}" Width="640" Height="620" MinWidth="520" MinHeight="420"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         FontFamily="Segoe UI" FontSize="13" Background="{DynamicResource WindowBackground}"
         Foreground="{DynamicResource TextPrimary}">
@@ -15,22 +16,22 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
                 <TextBlock Text="{Binding SettingsNote}" Foreground="{DynamicResource WarningText}" TextWrapping="Wrap" Margin="0,0,0,2"/>
-                <TextBlock Text="Changes are saved automatically." Style="{StaticResource Hint}"/>
+                <TextBlock Text="{t:Text settings.changes-are-saved-automatically}" Style="{StaticResource Hint}"/>
             </StackPanel>
-            <Button Grid.Column="1" Content="Close" IsDefault="True" IsCancel="True" Click="OnClose"/>
+            <Button Grid.Column="1" Content="{t:Text settings.close}" IsDefault="True" IsCancel="True" Click="OnClose"/>
         </Grid>
 
         <TabControl Padding="0">
             <!-- GENERAL -->
-            <TabItem Header="General" Padding="16,6">
+            <TabItem Header="{t:Text settings.general}" Padding="16,6">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="20,2,20,20">
                         <StackPanel Margin="0,16,0,0">
-                            <TextBlock Text="Syncing" Style="{StaticResource CardTitle}"/>
+                            <TextBlock Text="{t:Text settings.syncing}" Style="{StaticResource CardTitle}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                <TextBlock Text="Refresh every" VerticalAlignment="Center"/>
+                                <TextBlock Text="{t:Text settings.refresh-every}" VerticalAlignment="Center"/>
                                 <ComboBox Width="70" Margin="8,0" SelectedValuePath="Tag" SelectedValue="{Binding IntervalMinutes}"
-                                          AutomationProperties.Name="Refresh interval in minutes">
+                                          AutomationProperties.Name="{t:Text settings.refresh-interval-in-minutes-name}">
                                     <ComboBoxItem Content="1" Tag="1"/>
                                     <ComboBoxItem Content="2" Tag="2"/>
                                     <ComboBoxItem Content="5" Tag="5"/>
@@ -38,39 +39,39 @@
                                     <ComboBoxItem Content="15" Tag="15"/>
                                     <ComboBoxItem Content="30" Tag="30"/>
                                 </ComboBox>
-                                <TextBlock Text="minutes" VerticalAlignment="Center"/>
+                                <TextBlock Text="{t:Text settings.minutes}" VerticalAlignment="Center"/>
                             </StackPanel>
                             <CheckBox IsChecked="{Binding LaunchVatis}" Margin="0,4"
-                                      Content="Open vATIS for me if it is not running"/>
+                                      Content="{t:Text settings.open-vatis-for-me-if-it}"/>
                         </StackPanel>
 
                         <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BorderSubtle}" Margin="0,18,0,0"/>
                         <StackPanel Margin="0,16,0,0">
-                            <TextBlock Text="Changes to a connected ATIS" Style="{StaticResource CardTitle}"/>
+                            <TextBlock Text="{t:Text settings.changes-to-a-connected-atis}" Style="{StaticResource CardTitle}"/>
                             <ComboBox ItemsSource="{x:Static vm:MainViewModel.ApprovalChoices}" DisplayMemberPath="Label"
                                       SelectedValuePath="Mode" SelectedValue="{Binding Approval}" HorizontalAlignment="Left"
-                                      MinWidth="280" AutomationProperties.Name="When to ask before changing the ATIS"/>
+                                      MinWidth="280" AutomationProperties.Name="{t:Text settings.when-to-ask-before-changing-the-name}"/>
                             <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
-                                       Text="When a refresh would change the runways or approaches of an ATIS you are connected to, you see what would change and decide. You are not asked about anything else, and the first fill after you press Start never asks."/>
+                                       Text="{t:Text settings.when-a-refresh-would-change-the}"/>
                             <CheckBox IsChecked="{Binding ReviewSound}" Margin="0,10,0,0"
-                                      Content="Play a soft sound when a change is waiting for my review"/>
+                                      Content="{t:Text settings.play-a-soft-sound-when-a}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                <TextBlock Text="Show the review strip on" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBlock Text="{t:Text settings.show-the-review-strip-on}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                 <ComboBox ItemsSource="{Binding ScreenChoices, Mode=OneTime}" DisplayMemberPath="Label"
                                           SelectedValuePath="Value" SelectedValue="{Binding ReviewScreen}" MinWidth="200"
-                                          AutomationProperties.Name="Screen for the review strip"/>
+                                          AutomationProperties.Name="{t:Text settings.screen-for-the-review-strip-name}"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                <TextBlock Text="in the" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBlock Text="{t:Text settings.in-the}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                 <ComboBox ItemsSource="{x:Static vm:MainViewModel.CornerChoices}" DisplayMemberPath="Label"
                                           SelectedValuePath="Value" SelectedValue="{Binding ReviewCorner}" MinWidth="130"
-                                          AutomationProperties.Name="Corner of the screen for the review strip"/>
-                                <TextBlock Text="corner" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                          AutomationProperties.Name="{t:Text settings.corner-of-the-screen-for-the-name}"/>
+                                <TextBlock Text="{t:Text settings.corner}" VerticalAlignment="Center" Margin="8,0,0,0"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                <TextBlock Text="If I click Later, remind me after" VerticalAlignment="Center"/>
+                                <TextBlock Text="{t:Text settings.if-i-click-later-remind-me}" VerticalAlignment="Center"/>
                                 <ComboBox Width="70" Margin="8,0" SelectedValuePath="Tag" SelectedValue="{Binding ReviewReminderMinutes}"
-                                          AutomationProperties.Name="Minutes before the review strip comes back after Later">
+                                          AutomationProperties.Name="{t:Text settings.minutes-before-the-review-strip-comes-name}">
                                     <ComboBoxItem Content="1" Tag="1"/>
                                     <ComboBoxItem Content="2" Tag="2"/>
                                     <ComboBoxItem Content="3" Tag="3"/>
@@ -79,79 +80,79 @@
                                     <ComboBoxItem Content="15" Tag="15"/>
                                     <ComboBoxItem Content="30" Tag="30"/>
                                 </ComboBox>
-                                <TextBlock Text="minutes" VerticalAlignment="Center"/>
+                                <TextBlock Text="{t:Text settings.minutes}" VerticalAlignment="Center"/>
                             </StackPanel>
                             <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
-                                       Text="A small strip appears there and never takes the keyboard, so nothing you type can answer it. Click Review when you are ready. The sound is off by default."/>
+                                       Text="{t:Text settings.a-small-strip-appears-there-and}"/>
                         </StackPanel>
 
                         <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BorderSubtle}" Margin="0,18,0,0"/>
                         <StackPanel Margin="0,16,0,0">
-                            <TextBlock Text="Appearance" Style="{StaticResource CardTitle}"/>
+                            <TextBlock Text="{t:Text settings.appearance}" Style="{StaticResource CardTitle}"/>
                             <ComboBox ItemsSource="{x:Static vm:MainViewModel.ThemeChoices}" DisplayMemberPath="Label"
                                       SelectedValuePath="Value" SelectedValue="{Binding Theme}" HorizontalAlignment="Left"
-                                      MinWidth="280" AutomationProperties.Name="Light, dark, or match Windows"/>
+                                      MinWidth="280" AutomationProperties.Name="{t:Text settings.light-dark-or-match-windows-name}"/>
                             <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
-                                       Text="Match Windows follows your Windows light or dark mode and changes with it. The button next to Settings switches it quickly. Windows High Contrast overrides all three."/>
+                                       Text="{t:Text settings.match-windows-follows-your-windows-light}"/>
                         </StackPanel>
 
                         <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BorderSubtle}" Margin="0,18,0,0"/>
                         <StackPanel Margin="0,16,0,0">
-                            <TextBlock Text="Log files" Style="{StaticResource CardTitle}"/>
+                            <TextBlock Text="{t:Text settings.log-files}" Style="{StaticResource CardTitle}"/>
                             <CheckBox IsChecked="{Binding DetailedLog}" Margin="0,4"
-                                      Content="Keep a detailed record of what vATIS says (helps find problems)"/>
+                                      Content="{t:Text settings.keep-a-detailed-record-of-what}"/>
                             <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0"
-                                       Text="Everything in the Log is always saved to a file, one per day, and kept for 14 days. The detailed record adds every message sent to and received from vATIS, and why each station was written or held. Open the folder with the button above the Log on the Overview."/>
+                                       Text="{t:Text settings.everything-in-the-log-is-always}"/>
                         </StackPanel>
 
                         <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BorderSubtle}" Margin="0,18,0,0"/>
                         <StackPanel Margin="0,16,0,0">
-                            <TextBlock Text="This app" Style="{StaticResource CardTitle}"/>
+                            <TextBlock Text="{t:Text settings.this-app}" Style="{StaticResource CardTitle}"/>
                             <CheckBox IsChecked="{Binding StartSyncOnLaunch}" Margin="0,4"
-                                      Content="Start syncing as soon as the app opens"/>
+                                      Content="{t:Text settings.start-syncing-as-soon-as-the}"/>
                             <CheckBox IsChecked="{Binding StartWithWindows}" Margin="0,4"
-                                      Content="Start the app when Windows starts"/>
+                                      Content="{t:Text settings.start-the-app-when-windows-starts}"/>
                             <CheckBox IsChecked="{Binding StartMinimized}" Margin="0,4"
-                                      Content="Start minimized to the tray"/>
+                                      Content="{t:Text settings.start-minimized-to-the-tray}"/>
                             <CheckBox IsChecked="{Binding CloseToTray}" Margin="0,4"
-                                      Content="Keep running in the tray when I close the window"/>
+                                      Content="{t:Text settings.keep-running-in-the-tray-when}"/>
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
 
             <!-- CONNECTING -->
-            <TabItem Header="Connecting" Padding="16,6">
+            <TabItem Header="{t:Text settings.connecting}" Padding="16,6">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="20,16,20,20">
-                        <TextBlock Text="Connecting" Style="{StaticResource CardTitle}"/>
+                        <TextBlock Text="{t:Text settings.connecting}" Style="{StaticResource CardTitle}"/>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                            <TextBlock Text="Connect at most" VerticalAlignment="Center"/>
+                            <TextBlock Text="{t:Text settings.connect-at-most}" VerticalAlignment="Center"/>
                             <ComboBox Width="70" Margin="8,0" SelectedValuePath="Tag" SelectedValue="{Binding MaxConnections}"
-                                      AutomationProperties.Name="Maximum ATIS connections">
+                                      AutomationProperties.Name="{t:Text settings.maximum-atis-connections-name}">
                                 <ComboBoxItem Content="1" Tag="1"/>
                                 <ComboBoxItem Content="2" Tag="2"/>
                                 <ComboBoxItem Content="3" Tag="3"/>
                                 <ComboBoxItem Content="4" Tag="4"/>
                             </ComboBox>
-                            <TextBlock Text="stations at once" VerticalAlignment="Center"/>
+                            <TextBlock Text="{t:Text settings.stations-at-once}" VerticalAlignment="Center"/>
                         </StackPanel>
                         <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,14"
-                                   Text="Which stations to connect, in this order: the airports listed below; otherwise your last CRC position; otherwise every D-ATIS station in your open vATIS profile."/>
+                                   Text="{t:Text settings.which-stations-to-connect-in-this}"/>
 
-                        <TextBlock Text="Connect only these airports (optional)" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                        <TextBlock Text="{t:Text settings.connect-only-these-airports-optional}" FontWeight="SemiBold" Margin="0,0,0,6"/>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                             <Grid>
                                 <TextBox x:Name="ConnectAirportBox" Width="110" MaxLength="4" Text="{Binding NewConnectAirport, UpdateSourceTrigger=PropertyChanged}"
                                          CharacterCasing="Upper" VerticalContentAlignment="Center"
-                                         AutomationProperties.Name="Airport code to connect"
-                                         AutomationProperties.HelpText="Four letters, for example KPHX">
+                                         AutomationProperties.Name="{t:Text settings.airport-code-to-connect-name}"
+                                         AutomationProperties.HelpText="{t:Text settings.four-letters-for-example-kphx}">
                                     <TextBox.InputBindings>
                                         <KeyBinding Key="Return" Command="{Binding AddConnectAirportCommand}"/>
                                     </TextBox.InputBindings>
                                 </TextBox>
                                 <!-- A hint of what goes here, shown only while the box is empty. Clicks pass through to the box. -->
-                                <TextBlock Text="e.g. KPHX" Margin="9,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                                <TextBlock Text="{t:Text settings.e-g-kphx}" Margin="9,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
                                            Foreground="{DynamicResource TextSecondary}">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
@@ -165,8 +166,8 @@
                                     </TextBlock.Style>
                                 </TextBlock>
                             </Grid>
-                            <Button Content="Add" Command="{Binding AddConnectAirportCommand}" Margin="8,0,0,0"/>
-                            <Button Content="Remove selected" Command="{Binding RemoveConnectAirportCommand}" Margin="8,0,0,0">
+                            <Button Content="{t:Text settings.add}" Command="{Binding AddConnectAirportCommand}" Margin="8,0,0,0"/>
+                            <Button Content="{t:Text settings.remove-selected}" Command="{Binding RemoveConnectAirportCommand}" Margin="8,0,0,0">
                                 <Button.Style>
                                     <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                         <Style.Triggers>
@@ -180,9 +181,9 @@
                         </StackPanel>
                         <Grid>
                             <ListBox ItemsSource="{Binding ConnectAirports}" SelectedItem="{Binding SelectedConnectAirport}"
-                                     Height="90" AutomationProperties.Name="Airports to connect"/>
+                                     Height="90" AutomationProperties.Name="{t:Text settings.airports-to-connect-name}"/>
                             <!-- Shown while the list is empty, so an empty box never looks broken -->
-                            <TextBlock Text="No airports listed. Leave it empty to use the options below."
+                            <TextBlock Text="{t:Text settings.no-airports-listed-leave-it-empty}"
                                        TextAlignment="Center" HorizontalAlignment="Center"
                                        VerticalAlignment="Center" Margin="16,0" IsHitTestVisible="False">
                                 <TextBlock.Style>
@@ -198,33 +199,33 @@
                             </TextBlock>
                         </Grid>
 
-                        <TextBlock Text="When no airports are listed" FontWeight="SemiBold" Margin="0,18,0,4"/>
+                        <TextBlock Text="{t:Text settings.when-no-airports-are-listed}" FontWeight="SemiBold" Margin="0,18,0,4"/>
                         <CheckBox IsChecked="{Binding AutoConnectActivePosition}" Margin="0,4"
-                                  Content="Follow the position I last used in CRC"/>
+                                  Content="{t:Text settings.follow-the-position-i-last-used}"/>
                         <CheckBox IsChecked="{Binding ConnectProfileStations}" Margin="0,4"
-                                  Content="Otherwise connect every D-ATIS station in my open vATIS profile (up to the limit)"/>
+                                  Content="{t:Text settings.otherwise-connect-every-d-atis-station}"/>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
 
             <!-- RULES -->
-            <TabItem Header="Rules" Padding="16,6">
+            <TabItem Header="{t:Text settings.rules}" Padding="16,6">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="20,16,20,20">
-                        <TextBlock Text="Default rules for all airports" Style="{StaticResource CardTitle}" Margin="0,0,0,2"/>
+                        <TextBlock Text="{t:Text settings.default-rules-for-all-airports}" Style="{StaticResource CardTitle}" Margin="0,0,0,2"/>
                         <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,10"
-                                   Text="Every airport follows these unless you untick &quot;Use the default settings&quot; on its page. Rules clean real-world text that does not make sense on VATSIM."/>
+                                   Text="{t:Text settings.every-airport-follows-these-unless-you}"/>
                         <ItemsControl ItemsSource="{Binding DefaultRules.Rules}" Focusable="False"/>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                            <Button Content="Open my rules file" Command="{Binding OpenRulesFileCommand}"/>
+                            <Button Content="{t:Text settings.open-my-rules-file}" Command="{Binding OpenRulesFileCommand}"/>
                             <TextBlock Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,0,0"
-                                       Text="Write your own rules for a single airport."/>
+                                       Text="{t:Text settings.write-your-own-rules-for-a}"/>
                         </StackPanel>
 
                         <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BorderSubtle}" Margin="0,18,0,0"/>
-                        <TextBlock Text="Default frequencies for all airports" Style="{StaticResource CardTitle}" Margin="0,16,0,2"/>
+                        <TextBlock Text="{t:Text settings.default-frequencies-for-all-airports}" Style="{StaticResource CardTitle}" Margin="0,16,0,2"/>
                         <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,10"
-                                   Text="Real ATIS tells pilots to contact a position on a frequency, and on VATSIM that controller may not be online. For each position choose to keep the text, remove the instruction, or replace the frequency with one you type. The ATIS and Flight Service frequencies are never changed."/>
+                                   Text="{t:Text settings.real-atis-tells-pilots-to-contact}"/>
                         <ItemsControl ItemsSource="{Binding DefaultFrequencies.Rows}" Focusable="False"/>
                     </StackPanel>
                 </ScrollViewer>
