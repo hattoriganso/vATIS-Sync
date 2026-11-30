@@ -60,15 +60,18 @@ public class AppSettingsTests : TempDirTests
     }
 
     [Theory]
-    [InlineData("RunwayChanges", ApprovalMode.RunwayChanges)]
-    [InlineData("Never", ApprovalMode.Never)]
-    [InlineData("something-new", ApprovalMode.RunwayChanges)]
-    public void Approval_mode_mistyped_by_hand_still_loads_and_keeps_the_other_settings(string mode, ApprovalMode expected)
+    [InlineData("RunwayChanges")]
+    [InlineData("Never")]
+    public void An_old_approval_setting_is_ignored_and_keeps_the_other_settings(string mode)
     {
+        // "Never" (apply runway changes without asking) was removed: a file that still has it loads, and the app asks.
         var path = Write("settings.json", $"{{ \"approval\": \"{mode}\", \"intervalMinutes\": 15 }}");
-        var loaded = new SettingsStore(path).Load();
-        Assert.Equal(expected, loaded.Approval);
-        Assert.Equal(15, loaded.IntervalMinutes); // nothing else is lost
+        var store = new SettingsStore(path);
+        var loaded = store.Load();
+        Assert.Equal(15, loaded.IntervalMinutes);
+
+        Assert.True(store.Save(loaded));
+        Assert.DoesNotContain("approval", File.ReadAllText(path), StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

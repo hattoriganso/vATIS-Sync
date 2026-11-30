@@ -33,7 +33,6 @@ public sealed class SettingsViewModelTests : IDisposable
         vm.AutoConnectActivePosition = false;
         vm.ConnectProfileStations = false;
         vm.LaunchVatis = false;
-        vm.Approval = ApprovalMode.Never;
         vm.ReviewSound = true;
         vm.ReviewCorner = ScreenCorner.TopLeft;
         vm.ReviewScreen = @"\\.\DISPLAY2";
@@ -51,7 +50,6 @@ public sealed class SettingsViewModelTests : IDisposable
         Assert.False(again.AutoConnectActivePosition);
         Assert.False(again.ConnectProfileStations);
         Assert.False(again.LaunchVatis);
-        Assert.Equal(ApprovalMode.Never, again.Approval);
         Assert.True(again.ReviewSound);
         Assert.Equal(ScreenCorner.TopLeft, again.ReviewCorner);
         Assert.Equal(@"\\.\DISPLAY2", again.ReviewScreen);

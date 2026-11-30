@@ -138,7 +138,7 @@ public sealed class SyncEngine(
         // What the controller disregarded is kept: starting over after a hiccup is not a new Start.
         _stations.Clear();
         var letters = new LetterSync();
-        Diag($"sync session starting: refresh every {options.Interval.TotalMinutes:0.##} min, approval {options.Approval}, " +
+        Diag($"sync session starting: refresh every {options.Interval.TotalMinutes:0.##} min, " +
              $"max connections {options.MaxConnections}, airports [{string.Join(", ", options.Airports)}], " +
              $"follow CRC position {options.AutoConnectActivePosition}, connect profile stations {options.ConnectProfileStations}, " +
              $"launch vATIS {options.LaunchVatis}, approver {(approver is null ? "none" : "present")}");
@@ -301,10 +301,10 @@ public sealed class SyncEngine(
     /// </summary>
     private bool Approved(string key, List<Planned> airport, CancellationToken ct)
     {
-        if (options.Approval == ApprovalMode.Never || approver is null)
+        if (approver is null)
         {
             Approvals.Withdraw(key);
-            Diag($"{key}: approval off ({(approver is null ? "no approver" : "setting")}), writing without asking");
+            Diag($"{key}: no approver, writing without asking");
             return true;
         }
 

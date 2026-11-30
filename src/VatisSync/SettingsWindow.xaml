@@ -48,10 +48,7 @@
                         <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BorderSubtle}" Margin="0,18,0,0"/>
                         <StackPanel Margin="0,16,0,0">
                             <TextBlock Text="{t:Text settings.changes-to-a-connected-atis}" Style="{StaticResource CardTitle}"/>
-                            <ComboBox ItemsSource="{x:Static vm:SettingsViewModel.ApprovalChoices}" DisplayMemberPath="Label"
-                                      SelectedValuePath="Mode" SelectedValue="{Binding Approval}" HorizontalAlignment="Left"
-                                      MinWidth="280" AutomationProperties.Name="{t:Text settings.when-to-ask-before-changing-the-name}"/>
-                            <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
+                            <TextBlock Style="{StaticResource Hint}"
                                        Text="{t:Text settings.when-a-refresh-would-change-the}"/>
                             <CheckBox IsChecked="{Binding ReviewSound}" Margin="0,10,0,0"
                                       Content="{t:Text settings.play-a-soft-sound-when-a}"/>

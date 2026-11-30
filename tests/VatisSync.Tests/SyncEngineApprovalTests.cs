@@ -10,8 +10,8 @@ public class SyncEngineApprovalTests : SyncEngineTestBase
         " NOTICE TO AIRMEN. TWY C CLSD. ...ADVS YOU HAVE INFO A.",
         Now.AddMinutes(-10).ToString("yyyy-MM-ddTHH:mm:ss.ffffff"));
 
-    private static Rig ApprovalRig(FakeApprover approver, ApprovalMode mode = ApprovalMode.RunwayChanges) =>
-        new(Rig.Fast() with { Approval = mode, Interval = TimeSpan.FromMilliseconds(40) }, approver: approver);
+    private static Rig ApprovalRig(FakeApprover approver) =>
+        new(Rig.Fast() with { Interval = TimeSpan.FromMilliseconds(40) }, approver: approver);
 
     private static async Task StartedWith(Rig r, string conditions)
     {
@@ -275,7 +275,7 @@ public class SyncEngineApprovalTests : SyncEngineTestBase
     public async Task Resync_does_not_wait_for_the_next_refresh()
     {
         var approver = new FakeApprover();
-        var r = new Rig(Rig.Fast() with { Approval = ApprovalMode.RunwayChanges, Interval = TimeSpan.FromSeconds(30) }, approver: approver);
+        var r = new Rig(Rig.Fast() with { Interval = TimeSpan.FromSeconds(30) }, approver: approver);
         await StartedWith(r, "ILS RWY 28R IN USE.");
 
         r.Datis.Entries = [Conditions("KSFO", "ILS RWY 10L IN USE.")]; // the next scheduled refresh is 30 s away
@@ -336,7 +336,7 @@ public class SyncEngineApprovalTests : SyncEngineTestBase
     public async Task An_answer_given_later_is_applied_at_once_not_at_the_next_refresh()
     {
         var approver = new FakeApprover { Block = new TaskCompletionSource() };
-        var r = new Rig(Rig.Fast() with { Approval = ApprovalMode.RunwayChanges, Interval = TimeSpan.FromSeconds(30) }, approver: approver);
+        var r = new Rig(Rig.Fast() with { Interval = TimeSpan.FromSeconds(30) }, approver: approver);
         await StartedWith(r, "ILS RWY 28R IN USE.");
 
         r.Datis.Entries = [Conditions("KSFO", "ILS RWY 10L IN USE.")];
@@ -436,7 +436,7 @@ public class SyncEngineApprovalTests : SyncEngineTestBase
         await r.Engine.StopAsync();
 
         List<string> lines; lock (diag) lines = [.. diag];
-        Assert.Contains(lines, l => l.StartsWith("sync session starting") && l.Contains("approval RunwayChanges"));
+        Assert.Contains(lines, l => l.StartsWith("sync session starting"));
         Assert.Contains(lines, l => l.Contains("real-world D-ATIS fetch succeeded"));
         Assert.Contains(lines, l => l.StartsWith("KSFO: connected") && l.Contains("conditions differ"));
         Assert.Contains(lines, l => l.Contains("no runway change on a connected station") && l.Contains("writing without asking"));
@@ -446,20 +446,6 @@ public class SyncEngineApprovalTests : SyncEngineTestBase
         Assert.Contains(lines, l => l.StartsWith("KSFO: held, nothing written"));
         Assert.Contains(lines, l => l.StartsWith("KSFO: written"));
         Assert.Contains(lines, l => l.StartsWith("status: Stopped"));
-    }
-
-    [Fact]
-    public async Task Never_mode_applies_runway_changes_without_asking()
-    {
-        var approver = new FakeApprover();
-        var r = ApprovalRig(approver, ApprovalMode.Never);
-        await StartedWith(r, "ILS RWY 28R IN USE.");
-
-        r.Datis.Entries = [Conditions("KSFO", "ILS RWY 10L IN USE.")];
-        await WaitForText(r, "RWY 10L");
-        await r.Engine.StopAsync();
-
-        Assert.Empty(approver.Requests);
     }
 
     [Fact]

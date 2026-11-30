@@ -161,8 +161,6 @@ public static class Msg
     public static readonly MessageKey ReviewStripSeveral = new("review.strip-several", "count");
 
     // Choices in Settings
-    public static readonly MessageKey ChoiceApprovalRunways = new("choice.approval-runways");
-    public static readonly MessageKey ChoiceApprovalNever = new("choice.approval-never");
     public static readonly MessageKey ChoiceCornerBottomRight = new("choice.corner-bottom-right");
     public static readonly MessageKey ChoiceCornerBottomLeft = new("choice.corner-bottom-left");
     public static readonly MessageKey ChoiceCornerTopRight = new("choice.corner-top-right");

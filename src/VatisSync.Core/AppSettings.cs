@@ -23,9 +23,6 @@ public sealed record AppSettings
     public bool ConnectProfileStations { get; init; } = true;
     public bool LaunchVatis { get; init; } = true;
 
-    /// <summary>When to ask the controller before a change reaches a connected ATIS.</summary>
-    public ApprovalMode Approval { get; init; } = ApprovalMode.RunwayChanges;
-
     /// <summary>A soft sound when a change starts waiting for the controller's review. Off by default: many will not want it.</summary>
     public bool ReviewSound { get; init; }
 
@@ -93,7 +90,6 @@ public sealed record AppSettings
             ConnectProfileStations = n.ConnectProfileStations,
             LaunchVatis = n.LaunchVatis,
             DisabledRules = n.DisabledRules,
-            Approval = n.Approval,
             Frequencies = n.Frequencies,
         };
     }

@@ -499,14 +499,6 @@
     <value>{count} airports are waiting for review</value>
     <comment>Corner review strip, when more than one airport is waiting. {count} is how many.</comment>
   </data>
-  <data name="choice.approval-runways" xml:space="preserve">
-    <value>Ask me when the runways change</value>
-    <comment>Settings, Changes to a connected ATIS: the choice to be asked.</comment>
-  </data>
-  <data name="choice.approval-never" xml:space="preserve">
-    <value>Apply runway changes automatically</value>
-    <comment>Settings, Changes to a connected ATIS: the choice never to be asked.</comment>
-  </data>
   <data name="choice.corner-bottom-right" xml:space="preserve">
     <value>Bottom right</value>
     <comment>Settings, the corner of the screen for the review strip.</comment>
@@ -886,10 +878,6 @@
   <data name="settings.changes-to-a-connected-atis" xml:space="preserve">
     <value>Changes to a connected ATIS</value>
     <comment>Settings window, General tab, section heading.</comment>
-  </data>
-  <data name="settings.when-to-ask-before-changing-the-name" xml:space="preserve">
-    <value>When to ask before changing the ATIS</value>
-    <comment>Settings window, screen reader name of the choice under Changes to a connected ATIS.</comment>
   </data>
   <data name="settings.when-a-refresh-would-change-the" xml:space="preserve">
     <value>When a refresh would change the runways or approaches of an ATIS you are connected to, you see what would change and decide. You are not asked about anything else, and the first fill after you press Start never asks.</value>

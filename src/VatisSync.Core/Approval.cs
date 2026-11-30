@@ -1,33 +1,4 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
-
 namespace VatisSync.Core;
-
-/// <summary>Whether the controller must approve a runway change before it reaches a connected ATIS.</summary>
-[JsonConverter(typeof(ApprovalModeConverter))]
-public enum ApprovalMode
-{
-    /// <summary>Apply every refresh without asking.</summary>
-    Never,
-
-    /// <summary>Ask when the runways or approach types in the text change, and for nothing else. The default.</summary>
-    RunwayChanges,
-}
-
-/// <summary>
-/// Reads the mode from settings.json. Anything but "Never" means RunwayChanges, so a value mistyped by hand falls back to
-/// asking, and the rest of the file still loads.
-/// </summary>
-public sealed class ApprovalModeConverter : JsonConverter<ApprovalMode>
-{
-    public override ApprovalMode Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
-        reader.TokenType == JsonTokenType.String && string.Equals(reader.GetString(), nameof(ApprovalMode.Never), StringComparison.OrdinalIgnoreCase)
-            ? ApprovalMode.Never
-            : ApprovalMode.RunwayChanges;
-
-    public override void Write(Utf8JsonWriter writer, ApprovalMode value, JsonSerializerOptions options) =>
-        writer.WriteStringValue(value.ToString());
-}
 
 public enum ApprovalDecision
 {

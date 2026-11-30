@@ -101,7 +101,6 @@ public class SecurityTests
                 PostConnectDelay = TimeSpan.Zero,
                 RetryDelay = TimeSpan.FromMilliseconds(30),
                 StartupTimeout = TimeSpan.FromSeconds(1),
-                Approval = ApprovalMode.RunwayChanges,
             }, new FixedTime(Now), approver);
 
     /// <summary>Started and connected, with runway 28R in vATIS.</summary>

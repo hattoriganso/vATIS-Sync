@@ -8,7 +8,6 @@ using VatisSync.Services;
 
 namespace VatisSync.ViewModels;
 
-public sealed record ApprovalChoice(ApprovalMode Mode, string Label);
 public sealed record ThemeChoice(ThemePreference Value, string Label);
 public sealed record CornerChoice(ScreenCorner Value, string Label);
 
@@ -53,12 +52,6 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Raised after every change is saved.</summary>
     public event Action? Changed;
 
-    public static IReadOnlyList<ApprovalChoice> ApprovalChoices { get; } =
-    [
-        new(ApprovalMode.RunwayChanges, Messages.Get(Msg.ChoiceApprovalRunways)),
-        new(ApprovalMode.Never, Messages.Get(Msg.ChoiceApprovalNever)),
-    ];
-
     public static IReadOnlyList<CornerChoice> CornerChoices { get; } =
     [
         new(ScreenCorner.BottomRight, Messages.Get(Msg.ChoiceCornerBottomRight)),
@@ -83,7 +76,6 @@ public sealed partial class SettingsViewModel : ObservableObject
     public bool AutoConnectActivePosition { get => _saved.AutoConnectActivePosition; set => Set(AutoConnectActivePosition, value, s => s with { AutoConnectActivePosition = value }); }
     public bool ConnectProfileStations { get => _saved.ConnectProfileStations; set => Set(ConnectProfileStations, value, s => s with { ConnectProfileStations = value }); }
     public bool LaunchVatis { get => _saved.LaunchVatis; set => Set(LaunchVatis, value, s => s with { LaunchVatis = value }); }
-    public ApprovalMode Approval { get => _saved.Approval; set => Set(Approval, value, s => s with { Approval = value }); }
     public bool ReviewSound { get => _saved.ReviewSound; set => Set(ReviewSound, value, s => s with { ReviewSound = value }); }
     public ScreenCorner ReviewCorner { get => _saved.ReviewCorner; set => Set(ReviewCorner, value, s => s with { ReviewCorner = value }); }
     public string ReviewScreen { get => _saved.ReviewScreen; set => Set(ReviewScreen, value, s => s with { ReviewScreen = value }); }
