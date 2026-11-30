@@ -26,6 +26,12 @@ public static class BuiltInRules
     public const string SentencePlaceholder = "{S}";
     private const string SentenceRegex = @"(?:[^.]|(?<=\d)\.(?=\d))*";
 
+    // A pattern that opens with {S} can only start where a sentence does: at the start, after a period, or after a
+    // period and one more mark, which is where the rule's previous match ends (it takes up to two marks with it). The
+    // first place such a match could start was always one of these, so the matches are the same; without the anchor
+    // every character of a long run with no period is tried, reading to its end each time.
+    private const string SentenceStart = @"(?:(?<![^.])|(?<=\.[,;]))";
+
     public static IReadOnlyList<BuiltInRule> All { get; } = LoadEmbedded();
 
     /// <param name="disabledIds">Rule ids the user switched off (case-insensitive; unknown ids are ignored).</param>
@@ -37,6 +43,7 @@ public static class BuiltInRules
         var disabled = new HashSet<string>(disabledIds ?? [], StringComparer.OrdinalIgnoreCase);
         return rules.Where(r => !disabled.Contains(r.Id))
             .SelectMany(r => r.Patterns)
+            .Select(p => (p.StartsWith(SentencePlaceholder, StringComparison.Ordinal) ? SentenceStart : "") + p)
             .Select(p => new KeyValuePair<string, string>(p.Replace(SentencePlaceholder, SentenceRegex), ""))
             .ToList();
     }
