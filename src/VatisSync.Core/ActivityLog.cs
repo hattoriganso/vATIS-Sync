@@ -78,22 +78,15 @@ public sealed class ActivityLog
             {
                 var now = _time.GetLocalNow();
                 var day = DateOnly.FromDateTime(now.DateTime);
-                var path = FileFor(day);
-
-                System.IO.Directory.CreateDirectory(Directory);
-                if (_prunedOn != day) { Prune(now); _prunedOn = day; }
-                if (File.Exists(path) && new FileInfo(path).Length > MaxBytes)
-                    File.Move(path, path + ".old", overwrite: true);
-
                 if (message.Length > MaxEntryChars) message = message[..MaxEntryChars] + $" ...[cut, {message.Length} characters]";
                 // Continuation lines are indented so every entry starts with a timestamp, and control characters
                 // become codes so outside text (a web error, a vATIS reply) cannot pass for an entry.
                 var text = OneEntry(message).Replace("\n", "\n" + new string(' ', 32));
                 var entry = $"{now:yyyy-MM-dd HH:mm:ss.fff}  {label,-5}  {text}{Environment.NewLine}";
+                LogFile.Append(FileFor(day), MaxBytes, entry);
 
-                // Shared, so the file can be opened in an editor while the app is writing to it.
-                using var stream = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
-                stream.Write(Encoding.UTF8.GetBytes(entry));
+                // After the write, which creates the folder Prune lists.
+                if (_prunedOn != day) { Prune(now); _prunedOn = day; }
             }
         }
         catch

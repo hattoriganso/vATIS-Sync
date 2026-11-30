@@ -73,6 +73,19 @@ public class ErrorLogTests : TempDirTests
         Assert.Null(path);
     }
 
+    [Fact]
+    public void Writes_while_an_editor_has_the_file_open()
+    {
+        var log = new ErrorLog(LogPath);
+        log.Write(Thrown("first"), "a");
+        using var editor = new FileStream(LogPath, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete);
+
+        Assert.Equal(LogPath, log.Write(Thrown("second"), "b")); // must not fail because someone has the file open
+
+        using var text = new StreamReader(editor);
+        Assert.Contains("second", text.ReadToEnd());
+    }
+
     private sealed class FakeTime : TimeProvider
     {
         private DateTimeOffset _now = new(2026, 11, 7, 12, 0, 0, TimeSpan.Zero);

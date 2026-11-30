@@ -38,16 +38,12 @@ public sealed class ErrorLog(string? path = null, TimeProvider? time = null)
                 _lastText = text;
                 _lastAt = now;
 
-                Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-                if (File.Exists(FilePath) && new FileInfo(FilePath).Length > MaxBytes)
-                    File.Move(FilePath, FilePath + ".old", overwrite: true);
-
                 var entry = new StringBuilder()
                     .Append(now.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"))
                     .Append("  [").Append(source).AppendLine("]")
                     .AppendLine(text)
                     .AppendLine();
-                File.AppendAllText(FilePath, entry.ToString());
+                LogFile.Append(FilePath, MaxBytes, entry.ToString());
                 return FilePath;
             }
         }
