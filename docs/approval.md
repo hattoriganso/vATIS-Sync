@@ -78,17 +78,17 @@ not block the app.
 
 ![The review window for one station](images/approval-window.png)
 
-- **Headline.** `KPHX: runways changed`, with a line under it that says how
-  (`Runways 26 → 8.`, with the approaches too when they change: `Approaches ILS → RNAV, VISUAL.`).
-- **Two panes.** **Now in vATIS** on the left, and **New (from the real-world D-ATIS)** on the right. The words that
-  differ are highlighted, red on the left and green on the right, and a run of changed words is highlighted as one
-  phrase.
-- **More than one station.** When several stations of the airport would change, each gets its own pair of
-  panes, one under the other, headed by its name and what changed (`KPHX_A: Runways 26 → 8.`,
-  or `KPHX_D: The ATIS text changed.` for a station whose runways stay the same). The window scrolls if they
-  do not all fit.
-- **Enter does nothing.** No button is the default and none has the keyboard when the window opens, so a stray key
-  cannot answer it. Use the mouse, or Tab to a button. Esc is **Disregard**.
+- **Headline.** `KPHX: runways changed`.
+- **Each station that would change** gets a line with its name and what changed (`KPHX: Runways 26 → 8.`, with the
+  approaches too when they change: `Approaches ILS → RNAV, VISUAL.`; or `KPHX_D: The ATIS text changed.` for a station
+  whose runways stay the same), and under it two panes: **Now in vATIS** on the left, and
+  **New (from the real-world D-ATIS)** on the right. The words that differ are highlighted, red on the left and green
+  on the right, and a run of changed words is highlighted as one phrase.
+- **One layout for any number of stations.** Several stations are listed one under the other, and the window scrolls
+  if they do not all fit. The texts scroll together, so the two panes of a station always stay side by side.
+- **Enter does nothing.** No button is the default and none has the keyboard when the window opens: the texts have it,
+  and the arrow keys scroll them. A stray key cannot answer the window. Use the mouse, or Tab to a button. Esc is
+  **Disregard**.
 - **Apply ignores the first moment.** A click on **Apply** in the first 0.6 seconds after the window opens is ignored,
   so a double-click on **Review** cannot land on it.
 - **A reminder under the buttons** says what **Disregard** and the session button do, so you do not have to remember.
