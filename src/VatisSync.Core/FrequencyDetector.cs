@@ -228,49 +228,70 @@ public static class FrequencyDetector
         }
         breaks.Add(sentence.Length);
 
-        for (var c = 0; c < breaks.Count - 1; c++)
+        foreach (var clause in Clauses(sentence, breaks, freqs))
         {
-            var clauseStart = breaks[c];
-            var clauseEnd = breaks[c + 1];
-            var inClause = freqs.Where(f => f.Start >= clauseStart && f.End <= clauseEnd).ToList();
-            if (inClause.Count == 0) continue;
-
-            // A frequency-free lead-in right before this clause belongs to its first instruction.
-            int? leadStart = null;
-            if (c > 0)
-            {
-                var prevStart = breaks[c - 1];
-                var prevEnd = clauseStart - 1; // the comma or semicolon
-                if (!freqs.Any(f => f.Start >= prevStart && f.End <= prevEnd) && LeadIn.IsMatch(sentence[prevStart..prevEnd]))
-                {
-                    leadStart = prevStart;
-                    while (char.IsWhiteSpace(sentence[leadStart.Value])) leadStart++;
-                }
-            }
-
+            var inClause = freqs.Where(f => f.Start >= clause.Body && f.End <= clause.End).ToList();
             IReadOnlySet<FrequencyRole>? inherited = null;
             for (var i = 0; i < inClause.Count; i++)
             {
                 var f = inClause[i];
-                var start = i == 0 ? clauseStart : inClause[i - 1].End;
+                var start = i == 0 ? clause.Body : inClause[i - 1].End;
                 var last = i == inClause.Count - 1;
-                var extentEnd = last ? TrimEnd(sentence, f.End, clauseEnd) : f.End;
+                var extentEnd = last ? TrimEnd(sentence, f.End, clause.End) : f.End;
 
                 var head = sentence[start..f.Start];
                 var ignored = AtisBefore.IsMatch(head) || IgnoredRole.IsMatch(head);
                 var roles = RolesIn(head);
                 if (roles.Count == 0 && inherited is not null) roles = [.. inherited];
                 if (roles.Count == 0 && last) roles = RolesIn(sentence[f.End..extentEnd]); // "CTC 121.7 FOR CLNC DLVRY"
-                if (roles.Count == 0 && i == 0 && leadStart is { } ls) roles = RolesIn(sentence[ls..clauseStart]); // "FOR CLNC, CTC 121.7"
+                if (roles.Count == 0 && i == 0) roles = RolesIn(sentence[clause.Lead]); // "FOR CLNC, CTC 121.7"
                 inherited = roles.Count > 0 ? roles : inherited;
 
-                // Skip leading separators and spaces so the extent starts at a word.
-                while (start < f.Start && (char.IsWhiteSpace(sentence[start]) || sentence[start] is ',' or ';')) start++;
-                if (i == 0 && leadStart is { } lead) start = lead;
+                // The first instruction's extent starts at its clause (lead-in included); the others at a word.
+                if (i == 0) start = clause.Start;
+                else while (start < f.Start && (char.IsWhiteSpace(sentence[start]) || sentence[start] is ',' or ';')) start++;
 
                 into.Add(new FrequencyMention(roles, ignored, sStart + start, sStart + extentEnd,
                     sStart + f.Start, sStart + f.End, f.Value));
             }
+        }
+    }
+
+    /// <summary>
+    /// A clause holding at least one frequency. <see cref="Body"/> is where its own text begins, after the comma;
+    /// <see cref="Start"/> is the first word of the extent, earlier when a frequency-free lead-in such as "FOR CLNC,"
+    /// comes right before it. The lead-in names the position only when the clause itself names none.
+    /// </summary>
+    private readonly record struct Clause(int Start, int Body, int End)
+    {
+        /// <summary>The lead-in, up to and including its comma; empty when there is none.</summary>
+        public Range Lead => Start < Body ? Start..Body : Body..Body;
+    }
+
+    private static IEnumerable<Clause> Clauses(string sentence, List<int> breaks, List<Freq> freqs)
+    {
+        bool HasFrequency(int from, int to) => freqs.Any(f => f.Start >= from && f.End <= to);
+        int FirstWord(int from, int to)
+        {
+            while (from < to && (char.IsWhiteSpace(sentence[from]) || sentence[from] is ',' or ';')) from++;
+            return from;
+        }
+
+        for (var c = 0; c < breaks.Count - 1; c++)
+        {
+            var body = breaks[c];
+            var end = breaks[c + 1];
+            if (!HasFrequency(body, end)) continue;
+
+            var start = FirstWord(body, end);
+            if (c > 0)
+            {
+                var leadStart = breaks[c - 1];
+                var leadEnd = body - 1; // the comma or semicolon
+                if (!HasFrequency(leadStart, leadEnd) && LeadIn.IsMatch(sentence[leadStart..leadEnd]))
+                    start = FirstWord(leadStart, leadEnd);
+            }
+            yield return new Clause(start, body, end);
         }
     }
 
