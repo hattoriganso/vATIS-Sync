@@ -2,7 +2,7 @@
 
   <!-- Tests of the window's view models. They need the app itself, so unlike VatisSync.Tests they run on Windows only. -->
   <PropertyGroup>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>

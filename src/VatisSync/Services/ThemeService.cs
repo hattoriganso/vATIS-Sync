@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Interop;
 using Microsoft.Win32;
 using VatisSync.Core;
+using ThemeMode = VatisSync.Core.ThemeMode;
 
 namespace VatisSync.Services;
 
