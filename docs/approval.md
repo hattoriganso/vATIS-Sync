@@ -19,12 +19,11 @@ wait a minute.
 
 ## When you are asked
 
-Set it under **Settings**, in **Changes to a connected ATIS**:
+Whenever a refresh would change the runways or the approach types of a connected ATIS. This cannot be switched off:
+no setting applies a runway change without asking.
 
-| Setting | You are asked when |
-|---|---|
-| **Ask me when the runways change** (the default) | The runways or the approach types in the text change. |
-| **Apply runway changes automatically** | Never. Every refresh is written without asking. |
+**Settings**, in **Changes to a connected ATIS**, chooses only how you are told: the sound, the screen and corner of
+the strip, and how long **Later** hides it (see [How you are told](#how-you-are-told)).
 
 ![The General tab of the Settings window](images/settings-general.png)
 
