@@ -30,7 +30,14 @@ public interface IActivePositionProvider
     CrcPosition? GetActivePosition();
 }
 
-public enum LaunchResult { AlreadyRunning, Started, NotFound }
+public enum LaunchResult
+{
+    AlreadyRunning,
+    /// <summary>Already running with vATIS's own fetching of the ATIS letter off, which is left alone while it runs.</summary>
+    AlreadyRunningWithoutLetterFetch,
+    Started,
+    NotFound,
+}
 
 public interface IVatisLauncher
 {

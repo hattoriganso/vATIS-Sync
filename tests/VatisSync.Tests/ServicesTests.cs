@@ -182,11 +182,72 @@ public class VatisLauncherTests : TempDirTests
         Assert.Equal(Path.Combine(Dir, "current", "vATIS.exe"), l.ExePath);
     }
 
+    // ---- starting vATIS ----
+
+    private readonly List<string> _started = [];
+
+    private VatisLauncher Launcher(bool running, bool startWorks = true) =>
+        new(Dir, isRunning: () => running, start: exe => { _started.Add(exe); return startWorks; });
+
+    private string Installed() => Write(Path.Combine("current", "vATIS.exe"), "");
+
     [Fact]
-    public void Reports_NotFound_when_vatis_is_not_installed_there()
+    public void A_running_vatis_keeps_its_settings_file_untouched_and_the_app_says_the_letter_fetch_is_off()
     {
-        // Only meaningful when no real vATIS process is running; otherwise AlreadyRunning is correct.
-        var result = new VatisLauncher(Dir).EnsureRunning();
-        Assert.True(result is LaunchResult.NotFound or LaunchResult.AlreadyRunning);
+        Installed();
+        const string content = """{"autoFetchAtisLetter":false}""";
+        var config = Write("AppConfig.json", content);
+
+        Assert.Equal(LaunchResult.AlreadyRunningWithoutLetterFetch, Launcher(running: true).EnsureRunning());
+        Assert.Equal(content, File.ReadAllText(config));
+        Assert.Empty(_started);
+    }
+
+    [Fact]
+    public void A_running_vatis_with_the_letter_fetch_on_is_just_running()
+    {
+        Installed();
+        Write("AppConfig.json", """{"autoFetchAtisLetter":true}""");
+        Assert.Equal(LaunchResult.AlreadyRunning, Launcher(running: true).EnsureRunning());
+        Assert.Empty(_started);
+    }
+
+    [Fact]
+    public void A_closed_vatis_gets_the_letter_fetch_turned_on_and_is_started()
+    {
+        var exe = Installed();
+        var config = Write("AppConfig.json", """{"autoFetchAtisLetter":false}""");
+
+        Assert.Equal(LaunchResult.Started, Launcher(running: false).EnsureRunning());
+        Assert.True((bool)JsonNode.Parse(File.ReadAllText(config))!["autoFetchAtisLetter"]!);
+        Assert.Equal([exe], _started);
+    }
+
+    [Fact]
+    public void Without_vatis_installed_nothing_is_changed_or_started()
+    {
+        const string content = """{"autoFetchAtisLetter":false}""";
+        var config = Write("AppConfig.json", content);
+
+        Assert.Equal(LaunchResult.NotFound, Launcher(running: false).EnsureRunning());
+        Assert.Equal(content, File.ReadAllText(config));
+        Assert.Empty(_started);
+    }
+
+    [Fact]
+    public void A_start_that_fails_is_reported_as_not_found()
+    {
+        Installed();
+        Assert.Equal(LaunchResult.NotFound, Launcher(running: false, startWorks: false).EnsureRunning());
+    }
+
+    [Fact]
+    public void The_letter_fetch_counts_as_off_only_when_vatis_has_the_setting_and_it_is_false()
+    {
+        Assert.True(VatisLauncher.AutoFetchIsOff(Write("off.json", """{"autoFetchAtisLetter":false}""")));
+        Assert.False(VatisLauncher.AutoFetchIsOff(Write("on.json", """{"autoFetchAtisLetter":true}""")));
+        Assert.False(VatisLauncher.AutoFetchIsOff(Write("none.json", """{"theme":"dark"}""")));
+        Assert.False(VatisLauncher.AutoFetchIsOff(Write("bad.json", "{ nope")));
+        Assert.False(VatisLauncher.AutoFetchIsOff(Path.Combine(Dir, "missing.json")));
     }
 }

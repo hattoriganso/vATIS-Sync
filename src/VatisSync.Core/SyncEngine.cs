@@ -1,4 +1,4 @@
-﻿namespace VatisSync.Core;
+﻿﻿namespace VatisSync.Core;
 
 /// <summary>
 /// The sync loop: push real-world D-ATIS text into vATIS, connect the wanted stations, then refresh every interval.
@@ -149,6 +149,8 @@ public sealed class SyncEngine(
             var launched = launcher.EnsureRunning();
             if (launched == LaunchResult.NotFound)
                 Info(Messages.Get(Msg.EngineVatisNotFound), LogKind.Error);
+            else if (launched == LaunchResult.AlreadyRunningWithoutLetterFetch)
+                Info(Messages.Get(Msg.EngineVatisLetterFetchOff), LogKind.Warning);
         }
 
         Publish(SyncPhase.WaitingForVatis, Messages.Get(Msg.EngineWaiting));

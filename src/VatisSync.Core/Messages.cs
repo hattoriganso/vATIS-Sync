@@ -105,6 +105,7 @@ public static class Msg
     public static readonly MessageKey EngineUnexpected = new("engine.unexpected");
     public static readonly MessageKey EngineUnexpectedLog = new("engine.unexpected-log", "error");
     public static readonly MessageKey EngineVatisNotFound = new("engine.vatis-not-found");
+    public static readonly MessageKey EngineVatisLetterFetchOff = new("engine.vatis-letter-fetch-off");
     public static readonly MessageKey EngineDatisFailedCached = new("engine.datis-failed-cached", "reason");
     public static readonly MessageKey EngineDatisFailedNone = new("engine.datis-failed-none", "reason");
     public static readonly MessageKey EngineReviewWaiting = new("engine.review-waiting", "station", "summary");

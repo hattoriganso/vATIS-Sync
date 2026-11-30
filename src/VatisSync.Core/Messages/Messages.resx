@@ -321,6 +321,10 @@
     <value>vATIS wasn't found in its usual place; waiting for you to start it.</value>
     <comment>Log, when the app could not find vATIS to start it for you.</comment>
   </data>
+  <data name="engine.vatis-letter-fetch-off" xml:space="preserve">
+    <value>vATIS is running with its automatic ATIS letter fetching off, so its letters may not follow the real-world ones. Turn it on in vATIS, or close vATIS before you press Start and it will be turned on for you.</value>
+    <comment>Log, when vATIS was already running with its own setting to fetch the ATIS letter switched off. The app only changes that setting while vATIS is closed.</comment>
+  </data>
   <data name="engine.datis-failed-cached" xml:space="preserve">
     <value>Couldn't download D-ATIS ({reason}); using the last good copy.</value>
     <comment>Log, when real-world D-ATIS could not be downloaded.   {reason}</comment>

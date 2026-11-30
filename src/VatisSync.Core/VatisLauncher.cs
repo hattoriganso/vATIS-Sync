@@ -8,10 +8,18 @@ namespace VatisSync.Core;
 public sealed class VatisLauncher : IVatisLauncher
 {
     private readonly string _vatisDir;
+    private readonly Func<bool> _isRunning;
+    private readonly Func<string, bool> _start;
 
     /// <param name="vatisDir">Defaults to %LOCALAPPDATA%\org.vatsim.vatis.</param>
-    public VatisLauncher(string? vatisDir = null) =>
+    /// <param name="isRunning">Whether a vATIS process exists; for tests.</param>
+    /// <param name="start">Starts the program at the path and says whether it did; for tests.</param>
+    public VatisLauncher(string? vatisDir = null, Func<bool>? isRunning = null, Func<string, bool>? start = null)
+    {
         _vatisDir = vatisDir ?? Path.Combine(LocalAppData(), "org.vatsim.vatis");
+        _isRunning = isRunning ?? (() => Process.GetProcessesByName("vATIS").Length > 0);
+        _start = start ?? Start;
+    }
 
     private static string LocalAppData() =>
         Environment.GetEnvironmentVariable("LOCALAPPDATA") is { Length: > 0 } fromEnvironment
@@ -26,19 +34,42 @@ public sealed class VatisLauncher : IVatisLauncher
         // Only ever a full path: a relative one would be looked up in whatever folder the app was started from.
         if (!Path.IsPathFullyQualified(ExePath)) return LaunchResult.NotFound;
 
-        EnableAutoFetchAtisLetter(ConfigPath);
-
-        if (Process.GetProcessesByName("vATIS").Length > 0) return LaunchResult.AlreadyRunning;
+        // A running vATIS may write its own copy of its settings when it exits, undoing an edit made now, so its file is
+        // only changed while it is closed.
+        if (_isRunning())
+            return AutoFetchIsOff(ConfigPath) ? LaunchResult.AlreadyRunningWithoutLetterFetch : LaunchResult.AlreadyRunning;
         if (!File.Exists(ExePath)) return LaunchResult.NotFound;
 
+        EnableAutoFetchAtisLetter(ConfigPath);
+        return _start(ExePath) ? LaunchResult.Started : LaunchResult.NotFound;
+    }
+
+    private static bool Start(string exePath)
+    {
         try
         {
-            Process.Start(new ProcessStartInfo(ExePath) { UseShellExecute = true });
-            return LaunchResult.Started;
+            Process.Start(new ProcessStartInfo(exePath) { UseShellExecute = true });
+            return true;
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            return LaunchResult.NotFound;
+            return false;
+        }
+    }
+
+    /// <summary>Whether vATIS's settings have <c>autoFetchAtisLetter</c> set to false. Only reads; never throws.</summary>
+    public static bool AutoFetchIsOff(string configPath) =>
+        Read(configPath)?["autoFetchAtisLetter"] is JsonValue v && v.GetValueKind() == JsonValueKind.False;
+
+    private static JsonObject? Read(string configPath)
+    {
+        try
+        {
+            return File.Exists(configPath) ? JsonNode.Parse(File.ReadAllText(configPath)) as JsonObject : null;
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+        {
+            return null;
         }
     }
 
@@ -51,8 +82,7 @@ public sealed class VatisLauncher : IVatisLauncher
         var temp = configPath + ".vatis-sync.tmp";
         try
         {
-            if (!File.Exists(configPath)) return false;
-            if (JsonNode.Parse(File.ReadAllText(configPath)) is not JsonObject config) return false;
+            if (Read(configPath) is not { } config) return false;
             if (config["autoFetchAtisLetter"] is not JsonValue current || current.GetValueKind() == JsonValueKind.True)
                 return false;
 

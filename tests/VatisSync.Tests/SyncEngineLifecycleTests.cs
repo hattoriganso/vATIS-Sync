@@ -144,6 +144,20 @@ public class SyncEngineLifecycleTests : SyncEngineTestBase
     }
 
     [Fact]
+    public async Task A_running_vatis_with_its_letter_fetch_off_gets_a_warning_and_the_sync_goes_on()
+    {
+        var r = new Rig(launcher: new FakeLauncher(LaunchResult.AlreadyRunningWithoutLetterFetch));
+        r.Vatis.Add("KSFO");
+        r.Datis.Entries = [Entry("KSFO")];
+        r.Engine.Start();
+        await WaitIdle(r);
+        await r.Engine.StopAsync();
+
+        lock (r.Logs) Assert.Contains(r.Logs, l => l.Contains(Messages.Get(Msg.EngineVatisLetterFetchOff)));
+        Assert.NotEmpty(r.Vatis.Configures("KSFO"));
+    }
+
+    [Fact]
     public async Task Stop_ends_the_run_and_reports_Stopped()
     {
         var r = new Rig();
