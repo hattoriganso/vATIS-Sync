@@ -59,26 +59,17 @@ public sealed partial class AirportSummary : ObservableObject
         Func<AirportRules> rules,
         Func<IReadOnlyList<StationKey>, AirportRules, bool, CancellationToken, Task<PreviewResult>> build,
         Func<DateTimeOffset>? now = null,
-        Func<bool>? frequenciesFromDefaults = null)
+        Func<IEnumerable<string>>? settingsProblems = null)
     {
         _stationKeys = stationKeys;
         _rules = rules;
         _build = build;
         _now = now ?? (() => DateTimeOffset.UtcNow);
-        _frequenciesFromDefaults = frequenciesFromDefaults ?? (() => false);
+        _settingsProblems = settingsProblems ?? (() => []);
     }
 
-    // Whether the airport's frequencies are the defaults, which the warning says so the user knows where to fix them.
-    private readonly Func<bool> _frequenciesFromDefaults;
-
-    /// <summary>One line per "Replace with" frequency that cannot be used, so the airport's page says why nothing was replaced.</summary>
-    private IEnumerable<string> FrequencyWarnings()
-    {
-        var key = _frequenciesFromDefaults() ? Msg.SummaryFrequencyIgnoredDefaults : Msg.SummaryFrequencyIgnored;
-        foreach (var (role, setting) in _rules().Frequencies.OrderBy(f => f.Key))
-            if (setting.Mode == FrequencyMode.Override && FrequencyCheckText.Problem(setting.Frequency) is { } problem)
-                yield return Messages.Get(key, new { position = FrequencySetEditor.NameOf(role), problem });
-    }
+    // One line per frequency setting that cannot be used, so the airport's page says why nothing was replaced.
+    private readonly Func<IEnumerable<string>> _settingsProblems;
 
     public ObservableCollection<StationSummary> Stations { get; } = [];
 
@@ -167,7 +158,7 @@ public sealed partial class AirportSummary : ObservableObject
             Warning = result.FetchProblem is null ? ""
                 : Messages.Get(result.Stations.Any(s => s.Available) ? Msg.SummaryFetchFailedCached : Msg.SummaryFetchFailed,
                     new { reason = result.FetchProblem });
-            SettingsProblem = string.Join(Environment.NewLine, FrequencyWarnings());
+            SettingsProblem = string.Join(Environment.NewLine, _settingsProblems());
             _dirty = false;
             _builtAt = now;
         }

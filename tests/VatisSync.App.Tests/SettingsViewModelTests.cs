@@ -133,17 +133,12 @@ public sealed class SettingsViewModelTests : IDisposable
     }
 
     [Fact]
-    public void The_default_rules_and_frequencies_save_as_they_are_switched()
+    public void The_default_rules_save_as_they_are_switched()
     {
         var vm = Open();
         vm.DefaultRules.Rules.First(r => r.Id == "drone-laser-reports").Enabled = false;
-        var ground = vm.DefaultFrequencies.Rows.First(r => r.Role == FrequencyRole.Ground);
-        ground.Mode = FrequencyMode.Override;
-        ground.Frequency = "121.9";
 
-        var saved = Open().Saved;
-        Assert.Equal(["drone-laser-reports"], saved.DisabledRules);
-        Assert.Equal(new FrequencySetting(FrequencyMode.Override, "121.9"), saved.Frequencies[FrequencyRole.Ground]);
+        Assert.Equal(["drone-laser-reports"], Open().Saved.DisabledRules);
     }
 
     [Fact]

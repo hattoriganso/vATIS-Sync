@@ -219,29 +219,29 @@
     <value>(nothing)</value>
     <comment>Summary tab and review window, in place of a section that has no text.</comment>
   </data>
-  <data name="summary.frequency-ignored" xml:space="preserve">
-    <value>The {position} frequency is not replaced. {problem} Fix it on this airport's Settings tab.</value>
-    <comment>Summary tab, red note when an airport's own Replace with frequency can't be used. {position} is one of the position.* texts, {problem} one of the frequency.* texts.</comment>
+  <data name="summary.frequency-not-listed" xml:space="preserve">
+    <value>The {position} frequency is not replaced: {frequency} is not in this airport's frequency list. Add it to the airport's file, or choose another on this airport's Settings tab.</value>
+    <comment>Summary tab, red note when a position is set to replace with a frequency the airport's file no longer lists. {position} is one of the position.* texts.</comment>
   </data>
-  <data name="summary.frequency-ignored-defaults" xml:space="preserve">
-    <value>The {position} frequency is not replaced. {problem} Fix it under Settings (the gear), Rules tab.</value>
-    <comment>Summary tab, red note when a default Replace with frequency can't be used. {position} is one of the position.* texts, {problem} one of the frequency.* texts.</comment>
+  <data name="summary.listed-frequency-unusable" xml:space="preserve">
+    <value>A frequency in this airport's file can't be used: {problem} Fix it in the file.</value>
+    <comment>Summary tab, red note for a listed frequency that is not valid. {problem} is one of the frequency.* texts.</comment>
   </data>
   <data name="frequency.missing" xml:space="preserve">
-    <value>Type the frequency to put in, such as 121.900. Until then the real text is kept.</value>
-    <comment>Under a frequency box set to Replace with, while it is empty.</comment>
+    <value>A frequency is missing.</value>
+    <comment>In summary.listed-frequency-unusable, when an entry has no frequency.</comment>
   </data>
   <data name="frequency.not-a-frequency" xml:space="preserve">
-    <value>"{value}" is not a frequency. Type one such as 121.900. Until then the real text is kept.</value>
-    <comment>Under a frequency box set to Replace with. {value} is what was typed.</comment>
+    <value>"{value}" is not a frequency, such as 121.900.</value>
+    <comment>In summary.listed-frequency-unusable. {value} is what the file says.</comment>
   </data>
   <data name="frequency.out-of-band" xml:space="preserve">
-    <value>{value} is outside the airband (118.000 to 136.990), so the real text is kept.</value>
-    <comment>Under a frequency box set to Replace with. {value} is what was typed.</comment>
+    <value>{value} is outside the airband (118.000 to 136.990).</value>
+    <comment>In summary.listed-frequency-unusable. {value} is what the file says.</comment>
   </data>
   <data name="frequency.not-a-channel" xml:space="preserve">
-    <value>{value} is not a channel with 8.33 kHz spacing, such as 121.900 or 121.905, so the real text is kept.</value>
-    <comment>Under a frequency box set to Replace with. {value} is what was typed.</comment>
+    <value>{value} is not a channel with 8.33 kHz spacing, such as 121.900 or 121.905.</value>
+    <comment>In summary.listed-frequency-unusable. {value} is what the file says.</comment>
   </data>
 
   <!-- Syncing D-ATIS into vATIS (status line at the top, Log, and the bar when something goes wrong) -->
@@ -391,6 +391,10 @@
     <value>Couldn't open your rules file {path}: {reason}</value>
     <comment>Yellow bar and Log, when Open my rules file fails. {path} is the file, {reason} why.</comment>
   </data>
+  <data name="airports.open-failed" xml:space="preserve">
+    <value>Couldn't open the settings file for {icao}, {path}: {reason}</value>
+    <comment>Yellow bar and Log, when Open this airport's file fails. {path} is the file, {reason} why.</comment>
+  </data>
   <data name="settings.apply-next-start" xml:space="preserve">
     <value>Changes apply the next time you press Start.</value>
     <comment>Bar at the bottom while syncing, after a setting is changed.</comment>
@@ -536,40 +540,52 @@
     <comment>Frequency settings, for each position: remove the instruction.</comment>
   </data>
   <data name="choice.frequency-replace" xml:space="preserve">
-    <value>Replace with</value>
-    <comment>Frequency settings, for each position: put in a typed frequency.</comment>
+    <value>Replace with {frequency}</value>
+    <comment>Frequency settings, for each position: put in one of the airport's listed frequencies, which has no name or login.</comment>
+  </data>
+  <data name="choice.frequency-replace-labeled" xml:space="preserve">
+    <value>Replace with {frequency}, {label}</value>
+    <comment>Frequency settings, for each position: put in one of the airport's listed frequencies. {label} is its name, its login, or frequency.name-and-login.</comment>
+  </data>
+  <data name="choice.frequency-not-listed" xml:space="preserve">
+    <value>Replace with {frequency} (not in this airport's list)</value>
+    <comment>Frequency settings: a position set to a frequency the airport's file no longer lists. It can't be chosen again.</comment>
+  </data>
+  <data name="frequency.name-and-login" xml:space="preserve">
+    <value>{name} ({login})</value>
+    <comment>In choice.frequency-replace-labeled, for a listed frequency with a name and a VATSIM login, such as "Ground South (SFO_S_GND)".</comment>
   </data>
   <data name="position.clearance-delivery" xml:space="preserve">
     <value>Clearance delivery</value>
-    <comment>A position in the frequency settings, and in summary.frequency-ignored.</comment>
+    <comment>A position in the frequency settings, and in summary.frequency-not-listed.</comment>
   </data>
   <data name="position.ground" xml:space="preserve">
     <value>Ground</value>
-    <comment>A position in the frequency settings, and in summary.frequency-ignored.</comment>
+    <comment>A position in the frequency settings, and in summary.frequency-not-listed.</comment>
   </data>
   <data name="position.tower" xml:space="preserve">
     <value>Tower</value>
-    <comment>A position in the frequency settings, and in summary.frequency-ignored.</comment>
+    <comment>A position in the frequency settings, and in summary.frequency-not-listed.</comment>
   </data>
   <data name="position.departure" xml:space="preserve">
     <value>Departure</value>
-    <comment>A position in the frequency settings, and in summary.frequency-ignored.</comment>
+    <comment>A position in the frequency settings, and in summary.frequency-not-listed.</comment>
   </data>
   <data name="position.approach" xml:space="preserve">
     <value>Approach</value>
-    <comment>A position in the frequency settings, and in summary.frequency-ignored.</comment>
+    <comment>A position in the frequency settings, and in summary.frequency-not-listed.</comment>
   </data>
   <data name="position.ramp" xml:space="preserve">
     <value>Ramp</value>
-    <comment>A position in the frequency settings, and in summary.frequency-ignored.</comment>
+    <comment>A position in the frequency settings, and in summary.frequency-not-listed.</comment>
   </data>
   <data name="position.metering" xml:space="preserve">
     <value>Metering</value>
-    <comment>A position in the frequency settings, and in summary.frequency-ignored.</comment>
+    <comment>A position in the frequency settings, and in summary.frequency-not-listed.</comment>
   </data>
   <data name="position.helicopter" xml:space="preserve">
     <value>Helicopter control</value>
-    <comment>A position in the frequency settings, and in summary.frequency-ignored.</comment>
+    <comment>A position in the frequency settings, and in summary.frequency-not-listed.</comment>
   </data>
   <data name="position.other" xml:space="preserve">
     <value>Other (no position named)</value>
@@ -814,7 +830,7 @@
     <comment>Airport page, Summary tab, heading over the NOTAMs.</comment>
   </data>
   <data name="main.each-airport-follows-the-defaults-chosen" xml:space="preserve">
-    <value>Each airport follows the defaults chosen under Settings (the gear). Untick "Use the default settings" to set an airport's own.</value>
+    <value>The rules follow the defaults chosen under Settings (the gear) until you untick "Use the default settings". The frequencies are this airport's own.</value>
     <comment>Airport page, Settings tab, at the top.</comment>
   </data>
   <data name="window.rules" xml:space="preserve">
@@ -833,13 +849,21 @@
     <value>Frequencies</value>
     <comment>Airport page, Settings tab, heading over the frequencies.</comment>
   </data>
-  <data name="main.use-the-default-frequencies-name" xml:space="preserve">
-    <value>Use the default frequencies</value>
-    <comment>Airport page, Settings tab, screen reader name of the check box for the default frequencies.</comment>
-  </data>
   <data name="main.keep-the-text-remove-the-instruction" xml:space="preserve">
-    <value>Keep the text, remove the instruction, or replace the frequency with one you type. The ATIS and Flight Service frequencies are never changed.</value>
+    <value>Keep the text, remove the instruction, or replace the frequency with one from this airport's list. The ATIS and Flight Service frequencies are never changed.</value>
     <comment>Airport page, Settings tab, under Frequencies: what the choices do.</comment>
+  </data>
+  <data name="main.no-frequencies-listed" xml:space="preserve">
+    <value>This airport lists no frequencies yet, so only Keep as is and Remove are offered. Add its frequencies to its settings file.</value>
+    <comment>Airport page, Settings tab, under Frequencies, when the airport's file lists none.</comment>
+  </data>
+  <data name="main.open-this-airports-file" xml:space="preserve">
+    <value>Open this airport's file</value>
+    <comment>Airport page, Settings tab, button under Frequencies. Opens the airport's settings file, creating it first if needed.</comment>
+  </data>
+  <data name="main.the-list-is-read-again" xml:space="preserve">
+    <value>The list is read again when you save the file.</value>
+    <comment>Airport page, Settings tab, beside Open this airport's file.</comment>
   </data>
 
   <!-- Settings window: the labels, buttons and hints written into its XAML -->
@@ -1042,14 +1066,6 @@
   <data name="settings.write-your-own-rules-for-a" xml:space="preserve">
     <value>Write your own rules for a single airport.</value>
     <comment>Settings window, Rules tab, next to Open my rules file.</comment>
-  </data>
-  <data name="settings.default-frequencies-for-all-airports" xml:space="preserve">
-    <value>Default frequencies for all airports</value>
-    <comment>Settings window, Rules tab, heading over the frequencies.</comment>
-  </data>
-  <data name="settings.real-atis-tells-pilots-to-contact" xml:space="preserve">
-    <value>Real ATIS tells pilots to contact a position on a frequency, and on VATSIM that controller may not be online. For each position choose to keep the text, remove the instruction, or replace the frequency with one you type. The ATIS and Flight Service frequencies are never changed.</value>
-    <comment>Settings window, Rules tab, under the frequencies heading.</comment>
   </data>
 
   <!-- Review window: the labels, buttons and hints written into its XAML -->

@@ -20,12 +20,11 @@ public class SyncEngineSummaryTests : SyncEngineTestBase
         var stations = entries.Select(Captures.Station).Distinct().Take(12).ToList();
         var first = stations[0].Icao;
 
-        // Defaults with a rule switched off and a frequency removed, one airport with its own settings, one with its own rules.
+        // Default rules with one switched off, and one airport with its own rules and frequencies.
         var options = Rig.Fast() with
         {
             Airports = [],
             DisabledRules = ["flight-service-pointers"],
-            Frequencies = new Dictionary<FrequencyRole, FrequencySetting> { [FrequencyRole.Ground] = new(FrequencyMode.Remove) },
             PerAirport = new Dictionary<string, AirportRules>
             {
                 [first] = new([], new Dictionary<FrequencyRole, FrequencySetting> { [FrequencyRole.Tower] = new(FrequencyMode.Override, "118.5") }),

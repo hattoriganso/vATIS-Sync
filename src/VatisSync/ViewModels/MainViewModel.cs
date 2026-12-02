@@ -42,6 +42,8 @@ public sealed partial class MainViewModel : ObservableObject
         store ??= new SettingsStore();
         _airportFiles = airportFiles ?? new AirportFileStore();
         _airportFiles.Warning += m => OnUi(() => { AddLog(m, LogKind.Warning); Notify("airports-folder", NoticeKind.Warning, m); });
+        _airportFiles.FileChanged += icao => OnUi(() => ScheduleAirportReload(icao));
+        _airportFiles.StartWatching();
         _discovery = new ProfileDiscovery(stationsSource ?? services.GetProfileStationsAsync);
         _discovery.StateChanged += state => OnUi(() => OnDiscoveryState(state));
         _discovery.AirportsFound += airports => OnUi(() => OnAirportsFound(airports));
@@ -281,7 +283,7 @@ public sealed partial class MainViewModel : ObservableObject
         AirportViewModel? page = null;
         page = new AirportViewModel(
             icao, _airportFiles.Load(icao),
-            () => Settings.DefaultRules.Disabled, () => Settings.DefaultFrequencies.ToDictionary(),
+            () => Settings.DefaultRules.Disabled,
             () => SaveAirport(page!),
             (keys, rules, force, ct) => _preview.BuildAsync(keys, rules, force, ct));
         return page;
@@ -290,11 +292,67 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Writes this airport's own settings to its file in the Airports folder.</summary>
     private void SaveAirport(AirportViewModel page)
     {
+        // A file that could not be read after a hand edit is set aside first, so this save does not overwrite it.
+        if (_unreadableFiles.Remove(page.Icao)) _airportFiles.Load(page.Icao);
         if (_airportFiles.Save(page.Icao, page.ToSettings())) NoteNextStart();
 
         // The summary shows the effect of these settings, so it follows them.
         page.Summary.MarkDirty();
         if (ReferenceEquals(page, SelectedAirport)) page.Summary.ScheduleRefresh();
+    }
+
+    private readonly HashSet<string> _unreadableFiles = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, CancellationTokenSource> _pendingReloads = new(StringComparer.OrdinalIgnoreCase);
+
+    // Editors write a file in several steps, so wait for it to settle before reading it.
+    private static readonly TimeSpan ReloadDelay = TimeSpan.FromMilliseconds(300);
+
+    /// <summary>An airport's file changed on disk (edited by hand, or saved by the app): read it again shortly.</summary>
+    private void ScheduleAirportReload(string icao)
+    {
+        if (_pendingReloads.Remove(icao, out var previous)) previous.Cancel();
+        var cts = new CancellationTokenSource();
+        _pendingReloads[icao] = cts;
+        _ = Task.Delay(ReloadDelay, cts.Token).ContinueWith(t =>
+        {
+            if (!t.IsCanceled) OnUi(() => ReloadAirport(icao, cts));
+        }, TaskScheduler.Default);
+    }
+
+    private void ReloadAirport(string icao, CancellationTokenSource cts)
+    {
+        if (!_pendingReloads.TryGetValue(icao, out var current) || current != cts) return;
+        _pendingReloads.Remove(icao);
+        var page = Airports.FirstOrDefault(a => string.Equals(a.Icao, icao, StringComparison.OrdinalIgnoreCase));
+        if (page is null) return;
+        if (!_airportFiles.TryReload(icao, out var settings))
+        {
+            _unreadableFiles.Add(icao);
+            return;
+        }
+        _unreadableFiles.Remove(icao);
+        if (AirportFileStore.SameSettings(settings ?? new AirportSettings(), page.ToSettings())) return; // the app's own save
+        page.ReloadFrom(settings);
+        page.Summary.MarkDirty();
+        if (ReferenceEquals(page, SelectedAirport)) page.Summary.ScheduleRefresh();
+        NoteNextStart();
+    }
+
+    /// <summary>Opens the airport's settings file, creating it with an explanation first, so its frequencies can be listed.</summary>
+    [RelayCommand]
+    private void OpenAirportFile(AirportViewModel? airport)
+    {
+        if (airport is null || _airportFiles.EnsureFile(airport.Icao) is not { } path) return;
+        try
+        {
+            TextFileLauncher.Open(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        {
+            var message = Messages.Get(Msg.AirportFileOpenFailed, new { icao = airport.Icao, path, reason = ex.Message });
+            AddLog(message, LogKind.Warning);
+            Notify("airports-folder", NoticeKind.Warning, message);
+        }
     }
 
     private void InsertAirport(AirportViewModel page)
@@ -382,7 +440,7 @@ public sealed partial class MainViewModel : ObservableObject
     private SyncOptions OptionsForEngine()
     {
         var saved = Settings.Saved;
-        var perAirport = _airportFiles.LoadAll().ToDictionary(kv => kv.Key, kv => kv.Value.Resolve(saved.Defaults()));
+        var perAirport = _airportFiles.LoadAll().ToDictionary(kv => kv.Key, kv => kv.Value.Resolve(saved.DisabledRules));
         var options = saved.ToSyncOptions();
         return options with { PerAirport = perAirport };
     }

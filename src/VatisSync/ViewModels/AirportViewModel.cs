@@ -25,32 +25,76 @@ public sealed class OverviewPage
     public string Title => Messages.Get(Msg.WindowOverview);
 }
 
-/// <summary>One airport's page: its stations, and its rules and frequencies (the defaults, or its own copy).</summary>
+/// <summary>One airport's page: its stations, its rules (the defaults, or its own copy) and its frequencies.</summary>
 public sealed partial class AirportViewModel : ObservableObject
 {
     private readonly Func<List<string>> _defaultRules;
-    private readonly Func<Dictionary<FrequencyRole, FrequencySetting>> _defaultFrequencies;
     private readonly Action _changed;
 
+    // Set while the settings are replaced from the file, so that is not reported as a change to save.
+    private bool _loading;
+
     public AirportViewModel(string icao, AirportSettings? own,
-        Func<List<string>> defaultRules, Func<Dictionary<FrequencyRole, FrequencySetting>> defaultFrequencies,
+        Func<List<string>> defaultRules,
         Action changed,
         Func<IReadOnlyList<StationKey>, AirportRules, bool, CancellationToken, Task<PreviewResult>>? previewBuilder = null)
     {
         Icao = icao;
         _defaultRules = defaultRules;
-        _defaultFrequencies = defaultFrequencies;
         _changed = changed;
 
-        _useDefaultRules = own?.UseDefaultRules ?? true;
-        _useDefaultFrequencies = own?.UseDefaultFrequencies ?? true;
-        Rules = new RuleSetEditor(_useDefaultRules ? defaultRules() : own!.DisabledRules, changed);
-        Frequencies = new FrequencySetEditor(_useDefaultFrequencies ? defaultFrequencies() : own!.Frequencies, changed);
+        own ??= new AirportSettings();
+        _useDefaultRules = own.UseDefaultRules;
+        _frequencyList = own.FrequencyList;
+        Rules = new RuleSetEditor(_useDefaultRules ? defaultRules() : own.DisabledRules, Changed);
+        Frequencies = new FrequencySetEditor(own.FrequencyList, own.Frequencies, Changed);
 
         Summary = new AirportSummary(
             () => StationKeys, EffectiveRules,
             previewBuilder ?? ((_, _, _, _) => Task.FromResult(new PreviewResult([], null, false, default))),
-            frequenciesFromDefaults: () => UseDefaultFrequencies);
+            settingsProblems: FrequencyProblems);
+    }
+
+    private void Changed()
+    {
+        if (!_loading) _changed();
+    }
+
+    // The frequencies as the airport's file lists them; only ever changed by editing the file.
+    private List<AirportFrequency> _frequencyList;
+
+    /// <summary>The airport's file lists no usable frequency, so the page says how to add some.</summary>
+    public bool HasNoListedFrequencies => !Frequencies.HasListed;
+
+    /// <summary>Takes the settings from the airport's file again after it was edited by hand, without saving them back.</summary>
+    public void ReloadFrom(AirportSettings? own)
+    {
+        own ??= new AirportSettings();
+        _loading = true;
+        try
+        {
+            UseDefaultRules = own.UseDefaultRules;
+            Rules.Load(UseDefaultRules ? _defaultRules() : own.DisabledRules);
+            _frequencyList = own.FrequencyList;
+            Frequencies.Load(own.FrequencyList, own.Frequencies);
+        }
+        finally
+        {
+            _loading = false;
+        }
+        OnPropertyChanged(nameof(HasNoListedFrequencies));
+    }
+
+    /// <summary>Why some of this airport's frequency settings cannot be used, one line each, for the Summary.</summary>
+    private IEnumerable<string> FrequencyProblems()
+    {
+        var settings = ToSettings();
+        foreach (var entry in settings.FrequencyList.Where(f => !f.IsUsable))
+            yield return Messages.Get(Msg.SummaryListedFrequencyUnusable, new { problem = FrequencyCheckText.Problem(entry.Frequency) });
+        foreach (var (role, setting) in settings.Frequencies.OrderBy(f => f.Key))
+            if (setting.Mode == FrequencyMode.Override && settings.Listed(setting.Frequency) is null)
+                yield return Messages.Get(Msg.SummaryFrequencyNotListed,
+                    new { position = FrequencySetEditor.NameOf(role), frequency = setting.Frequency ?? "" });
     }
 
     /// <summary>The Summary tab: the D-ATIS text, how it differs from the real one, and where each station stands.</summary>
@@ -68,8 +112,8 @@ public sealed partial class AirportViewModel : ObservableObject
         : ProfileStations.Count > 0 ? ProfileStations
         : Stations.Select(s => s.Key).ToList();
 
-    /// <summary>This airport's rules and frequency settings with the defaults filled in, as the sync would use them.</summary>
-    public AirportRules EffectiveRules() => ToSettings().Resolve(new AirportRules(_defaultRules(), _defaultFrequencies()));
+    /// <summary>This airport's rules and frequency settings with the default rules filled in, as the sync would use them.</summary>
+    public AirportRules EffectiveRules() => ToSettings().Resolve(_defaultRules());
 
     public string Icao { get; }
     public RuleSetEditor Rules { get; }
@@ -110,22 +154,13 @@ public sealed partial class AirportViewModel : ObservableObject
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CustomRules))]
     private bool _useDefaultRules;
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(CustomFrequencies))]
-    private bool _useDefaultFrequencies;
-
     public bool CustomRules => !UseDefaultRules;
-    public bool CustomFrequencies => !UseDefaultFrequencies;
 
     // Unticking "use the default settings" starts the airport's own copy from the defaults as they are now.
     partial void OnUseDefaultRulesChanged(bool value)
     {
+        if (_loading) return;
         if (!value) Rules.Load(_defaultRules());
-        _changed();
-    }
-
-    partial void OnUseDefaultFrequenciesChanged(bool value)
-    {
-        if (!value) Frequencies.Load(_defaultFrequencies());
         _changed();
     }
 
@@ -133,7 +168,7 @@ public sealed partial class AirportViewModel : ObservableObject
     {
         UseDefaultRules = UseDefaultRules,
         DisabledRules = Rules.Disabled,
-        UseDefaultFrequencies = UseDefaultFrequencies,
+        FrequencyList = _frequencyList,
         Frequencies = Frequencies.ToDictionary(),
     };
 

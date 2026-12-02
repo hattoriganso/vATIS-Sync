@@ -26,16 +26,15 @@ public sealed record SyncOptions
     /// <summary>Ids of built-in cleanup rules (see <see cref="BuiltInRules"/>) the user switched off.</summary>
     public IReadOnlyList<string> DisabledRules { get; init; } = [];
 
-    /// <summary>Airports (ICAO) that customize their rules and/or frequencies. Any other airport uses <see cref="DisabledRules"/> and <see cref="Frequencies"/>.</summary>
+    /// <summary>
+    /// Airports (ICAO) with a settings file: their own rules or the defaults, and their frequency handling. Any other airport
+    /// uses <see cref="DisabledRules"/> and keeps every frequency as written.
+    /// </summary>
     public IReadOnlyDictionary<string, AirportRules> PerAirport { get; init; } = new Dictionary<string, AirportRules>();
 
-    /// <summary>What to do with the frequencies of each position (see <see cref="FrequencyDetector"/>). Missing roles are Off.</summary>
-    public IReadOnlyDictionary<FrequencyRole, FrequencySetting> Frequencies { get; init; } =
-        new Dictionary<FrequencyRole, FrequencySetting>();
-
-    /// <summary>An airport's rules and frequency handling: its own if it customizes them, else the defaults.</summary>
+    /// <summary>An airport's rules and frequency handling: from its settings file if it has one, else the default rules only.</summary>
     public AirportRules RulesFor(string icao) =>
-        PerAirport.TryGetValue(icao, out var own) ? own : new AirportRules(DisabledRules, Frequencies);
+        PerAirport.TryGetValue(icao, out var own) ? own : new AirportRules(DisabledRules, new Dictionary<FrequencyRole, FrequencySetting>());
 
     /// <summary>How long to wait for vATIS to answer after launching it, per attempt.</summary>
     public TimeSpan StartupTimeout { get; init; } = TimeSpan.FromMinutes(5);

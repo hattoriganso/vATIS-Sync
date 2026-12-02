@@ -198,6 +198,96 @@ public sealed class MainViewModelTests : IDisposable
         lock (_engineOptions) Assert.Contains("flight-service-pointers", _engineOptions[^1].RulesFor("KSFO").DisabledRules);
     }
 
+    // ---- an airport's frequencies, listed in its file ----
+
+    private static readonly AirportSettings KsfoFrequencies = new()
+    {
+        FrequencyList = [new("121.800", "Ground South", "SFO_S_GND"), new("120.500", "Local South"), new("999.9")],
+        Frequencies = new()
+        {
+            [FrequencyRole.Tower] = new(FrequencyMode.Override, "120.500"),
+            [FrequencyRole.Approach] = new(FrequencyMode.Override, "135.650"), // no longer listed
+        },
+    };
+
+    /// <summary>The view model with the profile read, so KSFO's page exists.</summary>
+    private async Task<MainViewModel> Listed()
+    {
+        var vm = await Open();
+        await UiThread.Run(vm.StartDiscovery);
+        await WaitFor(vm, v => v.Airports.Count == 1, "KSFO to be listed");
+        return vm;
+    }
+
+    private static FrequencyRoleSetting Row(AirportViewModel page, FrequencyRole role) =>
+        page.Frequencies.Rows.First(r => r.Role == role);
+
+    [Fact]
+    public async Task Each_position_offers_keep_remove_and_the_airports_usable_frequencies()
+    {
+        AirportFiles.Save("KSFO", KsfoFrequencies);
+        _vatis.Add("KSFO");
+        var vm = await Listed();
+
+        var labels = await On(vm, v => Row(v.Airports[0], FrequencyRole.Ground).Choices.Select(c => c.Label).ToList());
+        Assert.Equal(["Keep as is", "Remove", "Replace with 121.800, Ground South (SFO_S_GND)", "Replace with 120.500, Local South"], labels);
+        Assert.Equal("120.500", await On(vm, v => Row(v.Airports[0], FrequencyRole.Tower).Selected.Frequency));
+
+        // A frequency the file no longer lists stays shown, cannot be picked again, and the Summary says why.
+        var approach = await On(vm, v => Row(v.Airports[0], FrequencyRole.Approach).Selected);
+        Assert.False(approach.Selectable);
+        Assert.Contains("135.650", approach.Label);
+        var problems = await On(vm, v => v.Airports[0].EffectiveRules());
+        Assert.False(problems.Frequencies.ContainsKey(FrequencyRole.Approach));
+        Assert.False(await On(vm, v => v.Airports[0].HasNoListedFrequencies));
+    }
+
+    [Fact]
+    public async Task Choosing_a_frequency_saves_it_and_keeps_the_list_in_the_file()
+    {
+        AirportFiles.Save("KSFO", KsfoFrequencies);
+        _vatis.Add("KSFO");
+        var vm = await Listed();
+
+        await UiThread.RunAsync(() =>
+        {
+            var ground = Row(vm.Airports[0], FrequencyRole.Ground);
+            ground.Selected = ground.Choices.First(c => c.Frequency == "121.800");
+            return Task.CompletedTask;
+        });
+
+        var saved = AirportFiles.Load("KSFO")!;
+        Assert.Equal(new FrequencySetting(FrequencyMode.Override, "121.800"), saved.Frequencies[FrequencyRole.Ground]);
+        Assert.Equal(KsfoFrequencies.FrequencyList, saved.FrequencyList);
+        Assert.Equal("135.650", saved.Frequencies[FrequencyRole.Approach].Frequency); // not lost by the save
+    }
+
+    [Fact]
+    public async Task An_airport_without_a_file_offers_only_keep_and_remove_and_Open_creates_its_file()
+    {
+        _vatis.Add("KSFO");
+        var vm = await Listed();
+
+        Assert.True(await On(vm, v => v.Airports[0].HasNoListedFrequencies));
+        Assert.Equal(2, await On(vm, v => Row(v.Airports[0], FrequencyRole.Ground).Choices.Count));
+        Assert.True(AirportFiles.EnsureFile("KSFO") is { } path && File.Exists(path));
+    }
+
+    [Fact]
+    public async Task Editing_the_file_by_hand_updates_the_page_without_saving_over_it()
+    {
+        _vatis.Add("KSFO");
+        var vm = await Listed();
+
+        var text = AirportFileStore.ToToml("KSFO", KsfoFrequencies) + "# my own comment\n";
+        File.WriteAllText(AirportFiles.PathFor("KSFO"), text);
+
+        await WaitFor(vm, v => !v.Airports[0].HasNoListedFrequencies, "the page to read the edited file");
+        Assert.Equal("120.500", await On(vm, v => Row(v.Airports[0], FrequencyRole.Tower).Selected.Frequency));
+        await Task.Delay(500);
+        Assert.Equal(text, File.ReadAllText(AirportFiles.PathFor("KSFO"))); // reading it did not write it back
+    }
+
     [Fact]
     public async Task When_vatis_stops_answering_the_problem_stays_up_until_the_sync_works_again()
     {

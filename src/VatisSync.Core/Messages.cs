@@ -54,10 +54,10 @@ public static class Msg
     public static readonly MessageKey SummaryStatusNotStarted = new("summary.status-not-started");
     public static readonly MessageKey SummaryNote = new("summary.note");
     public static readonly MessageKey SummaryNothing = new("summary.nothing");
-    public static readonly MessageKey SummaryFrequencyIgnored = new("summary.frequency-ignored", "position", "problem");
-    public static readonly MessageKey SummaryFrequencyIgnoredDefaults = new("summary.frequency-ignored-defaults", "position", "problem");
+    public static readonly MessageKey SummaryFrequencyNotListed = new("summary.frequency-not-listed", "position", "frequency");
+    public static readonly MessageKey SummaryListedFrequencyUnusable = new("summary.listed-frequency-unusable", "problem");
 
-    // Under a frequency box set to "Replace with" when what was typed cannot be used
+    // Why a frequency in an airport's file cannot be used
     public static readonly MessageKey FrequencyMissing = new("frequency.missing");
     public static readonly MessageKey FrequencyNotAFrequency = new("frequency.not-a-frequency", "value");
     public static readonly MessageKey FrequencyOutOfBand = new("frequency.out-of-band", "value");
@@ -124,6 +124,7 @@ public static class Msg
     public static readonly MessageKey RulesInvalidFile = new("rules.invalid-file", "path");
     public static readonly MessageKey RulesReadFailed = new("rules.read-failed", "path", "reason");
     public static readonly MessageKey RulesOpenFailed = new("rules.open-failed", "path", "reason");
+    public static readonly MessageKey AirportFileOpenFailed = new("airports.open-failed", "icao", "path", "reason");
     public static readonly MessageKey SettingsApplyNextStart = new("settings.apply-next-start");
     public static readonly MessageKey AirportsReadFailed = new("airports.read-failed", "icao", "path", "reason");
     public static readonly MessageKey AirportsSaveFailed = new("airports.save-failed", "icao", "path", "reason");
@@ -170,7 +171,10 @@ public static class Msg
     public static readonly MessageKey ChoiceThemeDark = new("choice.theme-dark");
     public static readonly MessageKey ChoiceFrequencyKeep = new("choice.frequency-keep");
     public static readonly MessageKey ChoiceFrequencyRemove = new("choice.frequency-remove");
-    public static readonly MessageKey ChoiceFrequencyReplace = new("choice.frequency-replace");
+    public static readonly MessageKey ChoiceFrequencyReplace = new("choice.frequency-replace", "frequency");
+    public static readonly MessageKey ChoiceFrequencyReplaceLabeled = new("choice.frequency-replace-labeled", "frequency", "label");
+    public static readonly MessageKey ChoiceFrequencyNotListed = new("choice.frequency-not-listed", "frequency");
+    public static readonly MessageKey FrequencyNameAndLogin = new("frequency.name-and-login", "name", "login");
 
     // Positions
     public static readonly MessageKey PositionClearanceDelivery = new("position.clearance-delivery");

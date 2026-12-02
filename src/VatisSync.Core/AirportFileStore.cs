@@ -7,11 +7,14 @@ namespace VatisSync.Core;
 
 /// <summary>
 /// One settings file per airport, <c>%APPDATA%\VatisSync\Airports\KSFO.toml</c>, so an airport's own rules and frequencies are
-/// kept between sessions whether or not the airport is in the vATIS profile that is open. An airport that follows the defaults
-/// everywhere has no file. Files are TOML so they can carry comments and be edited by hand while the app is closed.
+/// kept between sessions whether or not the airport is in the vATIS profile that is open. An airport that follows the default
+/// rules and lists no frequencies has no file. Files are TOML so they can carry comments and be edited by hand: the
+/// airport's frequency list is only ever written there.
 /// </summary>
-public sealed class AirportFileStore(string? folder = null)
+public sealed class AirportFileStore(string? folder = null) : IDisposable
 {
+    public void Dispose() => _watcher?.Dispose();
+
     public string Folder { get; } = folder ?? DefaultFolder;
 
     public static string DefaultFolder => Path.Combine(
@@ -30,6 +33,73 @@ public sealed class AirportFileStore(string? folder = null)
         var path = PathFor(valid);
         if (!File.Exists(path)) return null;
         return TryRead(valid, path);
+    }
+
+    /// <summary>
+    /// Reads the airport's file again after it changed on disk. Unlike <see cref="Load"/>, a file that cannot be read is left
+    /// where it is (the user may still be editing it): this warns and returns false.
+    /// </summary>
+    /// <param name="settings">The settings, or null if the airport has no file.</param>
+    public bool TryReload(string icao, out AirportSettings? settings)
+    {
+        settings = null;
+        if (Icao.Normalize(icao) is not { } valid) return false;
+        var path = PathFor(valid);
+        try
+        {
+            if (!File.Exists(path)) return true;
+            settings = Parse(File.ReadAllText(path));
+            return true;
+        }
+        catch (Exception ex) when (ex is TomlException or InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            Warning?.Invoke(Messages.Get(Msg.AirportsReadFailed, new { icao = valid, path, reason = ex.Message }));
+            return false;
+        }
+    }
+
+    /// <summary>True when both would be written to the file the same way.</summary>
+    public static bool SameSettings(AirportSettings a, AirportSettings b) =>
+        ToToml("XXXX", a.Cleaned()) == ToToml("XXXX", b.Cleaned());
+
+    /// <summary>Raised (on a background thread) with the ICAO of an airport whose file was created, changed or deleted.</summary>
+    public event Action<string>? FileChanged;
+
+    private FileSystemWatcher? _watcher;
+
+    /// <summary>Starts raising <see cref="FileChanged"/>. Creates the folder if needed, so there is something to watch.</summary>
+    public void StartWatching()
+    {
+        if (_watcher is not null) return;
+        try
+        {
+            Directory.CreateDirectory(Folder);
+            _watcher = new FileSystemWatcher(Folder, "*.toml")
+            {
+                NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size,
+            };
+            _watcher.Changed += OnFileEvent;
+            _watcher.Created += OnFileEvent;
+            _watcher.Deleted += OnFileEvent;
+            _watcher.Renamed += (_, e) =>
+            {
+                Raise(e.OldFullPath);
+                Raise(e.FullPath);
+            };
+            _watcher.EnableRaisingEvents = true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            Warning?.Invoke(Messages.Get(Msg.AirportsFolderFailed, new { path = Folder, reason = ex.Message }));
+        }
+    }
+
+    private void OnFileEvent(object sender, FileSystemEventArgs e) => Raise(e.FullPath);
+
+    private void Raise(string path)
+    {
+        if (!path.EndsWith(".toml", StringComparison.OrdinalIgnoreCase)) return;
+        if (Icao.Normalize(Path.GetFileNameWithoutExtension(path)) is { } icao) FileChanged?.Invoke(icao);
     }
 
     /// <summary>Every airport that has a usable file, by ICAO.</summary>
@@ -83,6 +153,28 @@ public sealed class AirportFileStore(string? folder = null)
         }
     }
 
+    /// <summary>
+    /// The airport's file, created with an explanation and an example first if it has none, so the user can open it to list
+    /// frequencies. Returns null (and warns) if it could not be created.
+    /// </summary>
+    public string? EnsureFile(string icao)
+    {
+        if (Icao.Normalize(icao) is not { } valid) return null;
+        var path = PathFor(valid);
+        try
+        {
+            if (File.Exists(path)) return path;
+            Directory.CreateDirectory(Folder);
+            File.WriteAllText(path, StarterToml(valid), new UTF8Encoding(false));
+            return path;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Warning?.Invoke(Messages.Get(Msg.AirportsSaveFailed, new { icao = valid, path, reason = ex.Message }));
+            return null;
+        }
+    }
+
     // Reading
 
     private AirportSettings? TryRead(string icao, string path)
@@ -116,16 +208,24 @@ public sealed class AirportFileStore(string? folder = null)
         if (table.TryGetValue("disabled-rules", out var r) && r is TomlArray array)
             rules.AddRange(array.OfType<string>().Where(s => !string.IsNullOrWhiteSpace(s)));
 
+        var list = new List<AirportFrequency>();
+        if (table.TryGetValue("frequency", out var l) && l is TomlTableArray entries)
+        {
+            foreach (var entry in entries)
+            {
+                if (!entry.TryGetValue("frequency", out var q) || q is not string text || string.IsNullOrWhiteSpace(text)) continue;
+                list.Add(new AirportFrequency(text.Trim(), Text(entry, "name"), Text(entry, "login")));
+            }
+        }
+
         var frequencies = new Dictionary<FrequencyRole, FrequencySetting>();
-        if (table.TryGetValue("frequencies", out var f) && f is TomlTable positions)
+        if (table.TryGetValue("positions", out var f) && f is TomlTable positions)
         {
             foreach (var (name, value) in positions)
             {
                 if (!Enum.TryParse<FrequencyRole>(name, ignoreCase: true, out var role) || value is not TomlTable entry) continue;
-                if (!entry.TryGetValue("mode", out var m) || m is not string modeText ||
-                    !Enum.TryParse<FrequencyMode>(modeText, ignoreCase: true, out var mode)) continue;
-                var frequency = entry.TryGetValue("frequency", out var q) && q is string text ? text.Trim() : null;
-                frequencies[role] = new FrequencySetting(mode, frequency);
+                if (!entry.TryGetValue("mode", out var m) || m is not string modeText || ModeFrom(modeText) is not { } mode) continue;
+                frequencies[role] = new FrequencySetting(mode, mode == FrequencyMode.Override ? Text(entry, "frequency") : null);
             }
         }
 
@@ -133,10 +233,23 @@ public sealed class AirportFileStore(string? folder = null)
         {
             UseDefaultRules = !(table.TryGetValue("use-default-rules", out var ur) && ur is false),
             DisabledRules = rules,
-            UseDefaultFrequencies = !(table.TryGetValue("use-default-frequencies", out var uf) && uf is false),
+            FrequencyList = list,
             Frequencies = frequencies,
         };
     }
+
+    private static string? Text(TomlTable table, string key) =>
+        table.TryGetValue(key, out var v) && v is string s && !string.IsNullOrWhiteSpace(s) ? s.Trim() : null;
+
+    // In the file the modes are written as the user sees them: "Remove" and "Replace".
+    private static FrequencyMode? ModeFrom(string text) => text.Trim().ToLowerInvariant() switch
+    {
+        "remove" => FrequencyMode.Remove,
+        "replace" => FrequencyMode.Override,
+        _ => null,
+    };
+
+    private static string ModeText(FrequencyMode mode) => mode == FrequencyMode.Override ? "Replace" : mode.ToString();
 
     // Writing
 
@@ -145,8 +258,8 @@ public sealed class AirportFileStore(string? folder = null)
     {
         var sb = new StringBuilder();
         sb.AppendLine($"# vATIS-Sync settings for {icao.ToUpperInvariant()} only.");
-        sb.AppendLine("# The app writes this file whenever you change this airport's settings. You can edit it while the app is");
-        sb.AppendLine("# closed. Comments you add are not kept the next time the app saves it.");
+        sb.AppendLine("# The app writes this file whenever you change this airport's settings. You can edit it by hand; the app");
+        sb.AppendLine("# reads it again when it changes. Comments you add are not kept the next time the app saves it.");
         sb.AppendLine();
         sb.AppendLine("# true: this airport follows the default rules chosen in Settings. false: it uses the list below.");
         sb.AppendLine($"use-default-rules = {Bool(settings.UseDefaultRules)}");
@@ -154,20 +267,54 @@ public sealed class AirportFileStore(string? folder = null)
         sb.AppendLine("# Rule names: " + string.Join(", ", BuiltInRules.All.Select(r => r.Id)));
         sb.AppendLine($"disabled-rules = [{string.Join(", ", settings.DisabledRules.Select(Quote))}]");
         sb.AppendLine();
-        sb.AppendLine("# true: this airport follows the default frequency settings chosen in Settings. false: it uses the table below.");
-        sb.AppendLine($"use-default-frequencies = {Bool(settings.UseDefaultFrequencies)}");
-        sb.AppendLine("# One line per position. mode is \"Remove\" or \"Override\"; frequency is only used with \"Override\".");
-        sb.AppendLine("# Positions left out keep the real-world text. Positions: " + string.Join(", ", Enum.GetNames<FrequencyRole>()));
-        sb.AppendLine("[frequencies]");
+        AppendFrequencyHelp(sb);
+        foreach (var entry in settings.FrequencyList)
+        {
+            sb.AppendLine("[[frequency]]");
+            sb.AppendLine($"frequency = {Quote(entry.Frequency)}");
+            if (entry.Name is { } name) sb.AppendLine($"name = {Quote(name)}");
+            if (entry.Login is { } login) sb.AppendLine($"login = {Quote(login)}");
+            sb.AppendLine();
+        }
+        AppendPositionsHelp(sb);
+        sb.AppendLine("[positions]");
         foreach (var (role, setting) in settings.Frequencies.OrderBy(kv => kv.Key))
         {
             if (setting.Mode == FrequencyMode.Off) continue;
-            sb.Append($"{role} = {{ mode = {Quote(setting.Mode.ToString())}");
+            sb.Append($"{role} = {{ mode = {Quote(ModeText(setting.Mode))}");
             if (setting.Mode == FrequencyMode.Override && !string.IsNullOrWhiteSpace(setting.Frequency))
                 sb.Append($", frequency = {Quote(setting.Frequency!)}");
             sb.AppendLine(" }");
         }
         return sb.ToString();
+    }
+
+    /// <summary>The file a new airport starts with: the defaults, and a commented example of a listed frequency.</summary>
+    public static string StarterToml(string icao)
+    {
+        var sb = new StringBuilder(ToToml(icao, new AirportSettings()));
+        var at = sb.ToString().IndexOf("# What to do with each position", StringComparison.Ordinal);
+        sb.Insert(at, """
+            # Example (remove the # at the start of the lines below to use it):
+            # [[frequency]]
+            # frequency = "121.800"
+            # name = "Ground South"
+            # login = "SFO_S_GND"
+
+            """.ReplaceLineEndings());
+        return sb.ToString();
+    }
+
+    private static void AppendFrequencyHelp(StringBuilder sb)
+    {
+        sb.AppendLine("# This airport's frequencies, one [[frequency]] block each. They are offered on the airport's Settings tab.");
+        sb.AppendLine("# frequency is required, such as \"121.800\". name and login (the VATSIM login) are optional and only label it.");
+    }
+
+    private static void AppendPositionsHelp(StringBuilder sb)
+    {
+        sb.AppendLine("# What to do with each position: mode is \"Remove\" or \"Replace\". With \"Replace\", frequency is one listed above.");
+        sb.AppendLine("# Positions left out keep the real-world text. Positions: " + string.Join(", ", Enum.GetNames<FrequencyRole>()));
     }
 
     private static string Bool(bool value) => value ? "true" : "false";

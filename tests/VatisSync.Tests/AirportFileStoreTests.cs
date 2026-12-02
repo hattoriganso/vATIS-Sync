@@ -17,10 +17,15 @@ public class AirportFileStoreTests : TempDirTests
     {
         UseDefaultRules = false,
         DisabledRules = ["drone-laser-reports"],
-        UseDefaultFrequencies = false,
+        FrequencyList =
+        [
+            new("121.900", "Ground South", "SFO_S_GND"),
+            new("120.500", "Local South"),
+            new("135.650", Login: "NCT_APP"),
+        ],
         Frequencies = new()
         {
-            [FrequencyRole.Ground] = new(FrequencyMode.Override, "121.9"),
+            [FrequencyRole.Ground] = new(FrequencyMode.Override, "121.900"),
             [FrequencyRole.Tower] = new(FrequencyMode.Remove),
         },
     };
@@ -34,8 +39,8 @@ public class AirportFileStoreTests : TempDirTests
         var loaded = Assert.IsType<AirportSettings>(store.Load("KSFO"));
         Assert.False(loaded.UseDefaultRules);
         Assert.Equal(["drone-laser-reports"], loaded.DisabledRules);
-        Assert.False(loaded.UseDefaultFrequencies);
-        Assert.Equal(new FrequencySetting(FrequencyMode.Override, "121.9"), loaded.Frequencies[FrequencyRole.Ground]);
+        Assert.Equal(Custom().FrequencyList, loaded.FrequencyList);
+        Assert.Equal(new FrequencySetting(FrequencyMode.Override, "121.900"), loaded.Frequencies[FrequencyRole.Ground]);
         Assert.Equal(FrequencyMode.Remove, loaded.Frequencies[FrequencyRole.Tower].Mode);
         Assert.Equal(2, loaded.Frequencies.Count);
     }
@@ -51,7 +56,9 @@ public class AirportFileStoreTests : TempDirTests
         var text = File.ReadAllText(path);
         Assert.StartsWith("# vATIS-Sync settings for KSFO only.", text);
         Assert.Contains("# Rule names: flight-service-pointers", text);
-        Assert.Contains("Ground = { mode = \"Override\", frequency = \"121.9\" }", text);
+        Assert.Contains("[[frequency]]\nfrequency = \"121.900\"\nname = \"Ground South\"\nlogin = \"SFO_S_GND\"", text.ReplaceLineEndings("\n"));
+        Assert.Contains("[positions]", text);
+        Assert.Contains("Ground = { mode = \"Replace\", frequency = \"121.900\" }", text);
         Assert.Contains("Tower = { mode = \"Remove\" }", text);
     }
 
@@ -113,10 +120,20 @@ public class AirportFileStoreTests : TempDirTests
             disabled-rules = ["drone-laser-reports", ""]
             favourite-colour = "blue"
 
-            use-default-frequencies = false
-            [frequencies]
-            ground = { mode = "override", frequency = " 121.9 " }
-            Tower = { mode = "Remove" }
+            [[frequency]]
+            frequency = " 121.9 "
+            name = "Ground"
+            colour = "green"                    # unknown key: ignored
+
+            [[frequency]]
+            name = "no frequency"               # skipped
+
+            [[frequency]]
+            frequency = "999.9"                 # kept as written; the Summary says why it is not offered
+
+            [positions]
+            ground = { mode = "replace", frequency = " 121.9 " }
+            Tower = { mode = "Remove", frequency = "118.5" }  # frequency ignored with Remove
             Ramp = { mode = "Sometimes" }       # not a mode: skipped
             Nonsense = { mode = "Remove" }      # not a position: skipped
             """);
@@ -124,9 +141,81 @@ public class AirportFileStoreTests : TempDirTests
         var s = Assert.IsType<AirportSettings>(Store().Load("KSFO"));
         Assert.False(s.UseDefaultRules);
         Assert.Equal(["drone-laser-reports"], s.DisabledRules);
+        Assert.Equal([new AirportFrequency("121.9", "Ground"), new AirportFrequency("999.9")], s.FrequencyList);
         Assert.Equal(new FrequencySetting(FrequencyMode.Override, "121.9"), s.Frequencies[FrequencyRole.Ground]);
-        Assert.Equal(FrequencyMode.Remove, s.Frequencies[FrequencyRole.Tower].Mode);
+        Assert.Equal(new FrequencySetting(FrequencyMode.Remove), s.Frequencies[FrequencyRole.Tower]);
         Assert.Equal(2, s.Frequencies.Count);
+    }
+
+    [Fact]
+    public void Frequency_settings_from_before_airport_lists_are_ignored()
+    {
+        var s = AirportFileStore.Parse("""
+            use-default-frequencies = false
+            [frequencies]
+            Ground = { mode = "Override", frequency = "121.9" }
+            Tower = { mode = "Remove" }
+            """);
+        Assert.Empty(s.Frequencies);
+        Assert.Empty(s.FrequencyList);
+        Assert.True(s.IsDefault);
+    }
+
+    [Fact]
+    public void An_airport_that_only_lists_frequencies_keeps_its_file()
+    {
+        var store = Store();
+        store.Save("KSFO", new AirportSettings { FrequencyList = [new("121.900")] });
+        Assert.Equal([new AirportFrequency("121.900")], store.Load("KSFO")!.FrequencyList);
+    }
+
+    [Fact]
+    public void EnsureFile_creates_an_explained_starter_file_once_and_never_overwrites()
+    {
+        var store = Store();
+        var path = Assert.IsType<string>(store.EnsureFile("ksfo"));
+        Assert.Equal(store.PathFor("KSFO"), path);
+        var text = File.ReadAllText(path);
+        Assert.Contains("# [[frequency]]", text);
+        Assert.True(AirportFileStore.Parse(text).IsDefault); // the example is commented out
+
+        File.WriteAllText(path, "use-default-rules = false");
+        store.EnsureFile("KSFO");
+        Assert.Equal("use-default-rules = false", File.ReadAllText(path));
+        Assert.Null(store.EnsureFile("../X"));
+    }
+
+    [Fact]
+    public void TryReload_leaves_a_broken_file_in_place_and_warns()
+    {
+        Directory.CreateDirectory(Folder);
+        var path = Path.Combine(Folder, "KSFO.toml");
+        File.WriteAllText(path, "this is = = not toml");
+        var warnings = new List<string>();
+
+        Assert.False(Store(warnings).TryReload("KSFO", out _));
+        Assert.Single(warnings);
+        Assert.True(File.Exists(path)); // the user may still be editing it
+
+        Assert.True(Store().TryReload("KOAK", out var none)); // no file: follows the defaults
+        Assert.Null(none);
+    }
+
+    [Fact]
+    public void The_watcher_names_the_airport_whose_file_changed()
+    {
+        using var store = Store();
+        var changed = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        store.FileChanged += changed.Enqueue;
+        store.StartWatching();
+
+        File.WriteAllText(Path.Combine(Folder, "KSFO.toml"), "use-default-rules = false");
+        File.WriteAllText(Path.Combine(Folder, "notes.txt"), "x");
+
+        var until = DateTime.UtcNow.AddSeconds(5);
+        while (!changed.Contains("KSFO") && DateTime.UtcNow < until) Thread.Sleep(20);
+        Assert.Contains("KSFO", changed);
+        Assert.All(changed, icao => Assert.Equal("KSFO", icao));
     }
 
     [Fact]
@@ -134,7 +223,7 @@ public class AirportFileStoreTests : TempDirTests
     {
         var s = AirportFileStore.Parse("# nothing here\n");
         Assert.True(s.UseDefaultRules);
-        Assert.True(s.UseDefaultFrequencies);
+        Assert.Empty(s.FrequencyList);
         Assert.True(s.IsDefault);
     }
 
@@ -186,14 +275,14 @@ public class AirportFileStoreTests : TempDirTests
         var store = Store();
         store.Save("KSFO", new AirportSettings
         {
-            UseDefaultFrequencies = false,
-            Frequencies = new() { [FrequencyRole.Tower] = new(FrequencyMode.Override, "118.5") },
+            FrequencyList = [new("118.500", "Tower")],
+            Frequencies = new() { [FrequencyRole.Tower] = new(FrequencyMode.Override, "118.500") },
         });
         var defaults = new AppSettings { DisabledRules = ["drone-laser-reports"] };
 
-        var resolved = store.Load("KSFO")!.Resolve(defaults.Defaults());
+        var resolved = store.Load("KSFO")!.Resolve(defaults.DisabledRules);
 
         Assert.Equal(["drone-laser-reports"], resolved.DisabledRules); // rules: the defaults
-        Assert.Equal("118.5", resolved.Frequencies[FrequencyRole.Tower].Frequency); // frequencies: its own
+        Assert.Equal("118.500", resolved.Frequencies[FrequencyRole.Tower].Frequency); // frequencies: its own
     }
 }

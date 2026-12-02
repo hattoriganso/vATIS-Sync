@@ -219,11 +219,6 @@
                                        Text="{t:Text settings.write-your-own-rules-for-a}"/>
                         </StackPanel>
 
-                        <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BorderSubtle}" Margin="0,18,0,0"/>
-                        <TextBlock Text="{t:Text settings.default-frequencies-for-all-airports}" Style="{StaticResource CardTitle}" Margin="0,16,0,2"/>
-                        <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,10"
-                                   Text="{t:Text settings.real-atis-tells-pilots-to-contact}"/>
-                        <ItemsControl ItemsSource="{Binding DefaultFrequencies.Rows}" Focusable="False"/>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

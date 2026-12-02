@@ -16,47 +16,59 @@ public sealed partial class RuleToggle(string id, string name, string descriptio
     partial void OnEnabledChanged(bool value) => changed(this);
 }
 
-public sealed record FrequencyModeChoice(FrequencyMode Mode, string Label);
+/// <summary>
+/// One entry of a position's dropdown: keep, remove, or replace with one of the airport's listed frequencies. A saved
+/// frequency the list no longer has is shown but cannot be picked again (<see cref="Selectable"/> is false).
+/// </summary>
+public sealed record FrequencyChoice(FrequencyMode Mode, string? Frequency, string Label, bool Selectable = true)
+{
+    public FrequencySetting ToSetting() => new(Mode, Mode == FrequencyMode.Override ? Frequency : null);
 
-/// <summary>One position's frequency handling: keep, remove, or replace with a frequency the user types.</summary>
+    public override string ToString() => Label;
+}
+
+/// <summary>One position's frequency handling, chosen from a single dropdown.</summary>
 public sealed partial class FrequencyRoleSetting : ObservableObject
 {
     private readonly Action<FrequencyRoleSetting> _changed;
 
-    public FrequencyRoleSetting(FrequencyRole role, string name, string example, FrequencySetting? setting,
-        Action<FrequencyRoleSetting> changed)
+    public FrequencyRoleSetting(FrequencyRole role, string name, string example, IReadOnlyList<FrequencyChoice> listed,
+        FrequencySetting? setting, Action<FrequencyRoleSetting> changed)
     {
         Role = role;
         Name = name;
         Example = example;
-        _mode = setting?.Mode ?? FrequencyMode.Off;
-        _frequency = setting?.Frequency ?? "";
         _changed = changed;
+
+        Choices = [FrequencySetEditor.Keep, FrequencySetEditor.Remove, .. listed];
+        _selected = setting?.Mode switch
+        {
+            FrequencyMode.Remove => FrequencySetEditor.Remove,
+            FrequencyMode.Override => listed.FirstOrDefault(c => c.Frequency == setting.Frequency?.Trim())
+                                      ?? Unlisted(setting.Frequency),
+            _ => FrequencySetEditor.Keep,
+        };
+    }
+
+    // Kept on screen so a frequency removed from the file is not silently forgotten; the Summary explains it.
+    private FrequencyChoice Unlisted(string? frequency)
+    {
+        var choice = new FrequencyChoice(FrequencyMode.Override, frequency?.Trim() ?? "",
+            Messages.Get(Msg.ChoiceFrequencyNotListed, new { frequency = frequency?.Trim() ?? "" }), Selectable: false);
+        Choices.Add(choice);
+        return choice;
     }
 
     public FrequencyRole Role { get; }
     public string Name { get; }
     public string Example { get; }
+    public List<FrequencyChoice> Choices { get; }
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOverride), nameof(FrequencyProblem), nameof(HasFrequencyProblem))]
-    private FrequencyMode _mode;
+    [ObservableProperty] private FrequencyChoice _selected;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(FrequencyProblem), nameof(HasFrequencyProblem))]
-    private string _frequency;
+    public FrequencySetting ToSetting() => Selected.ToSetting();
 
-    public bool IsOverride => Mode == FrequencyMode.Override;
-
-    /// <summary>Shown beside the box while the frequency is missing or not a valid one (such as 121.900).</summary>
-    public string FrequencyProblem => IsOverride ? FrequencyCheckText.Problem(Frequency) ?? "" : "";
-
-    public bool HasFrequencyProblem => FrequencyProblem.Length > 0;
-
-    public FrequencySetting ToSetting() => new(Mode, Mode == FrequencyMode.Override ? Frequency.Trim() : null);
-
-    partial void OnModeChanged(FrequencyMode value) => _changed(this);
-    partial void OnFrequencyChanged(string value) => _changed(this);
+    partial void OnSelectedChanged(FrequencyChoice value) => _changed(this);
 }
 
 /// <summary>The built-in rule switches for one scope: the defaults, or one airport's own copy.</summary>
@@ -84,17 +96,13 @@ public sealed class RuleSetEditor
     public List<string> Disabled => Rules.Where(r => !r.Enabled).Select(r => r.Id).ToList();
 }
 
-/// <summary>The frequency rows for one scope: the defaults, or one airport's own copy.</summary>
+/// <summary>The frequency rows of one airport, offering the frequencies its file lists.</summary>
 public sealed class FrequencySetEditor
 {
     private readonly Action _changed;
 
-    public static IReadOnlyList<FrequencyModeChoice> ModeChoices { get; } =
-    [
-        new(FrequencyMode.Off, Messages.Get(Msg.ChoiceFrequencyKeep)),
-        new(FrequencyMode.Remove, Messages.Get(Msg.ChoiceFrequencyRemove)),
-        new(FrequencyMode.Override, Messages.Get(Msg.ChoiceFrequencyReplace)),
-    ];
+    public static FrequencyChoice Keep { get; } = new(FrequencyMode.Off, null, Messages.Get(Msg.ChoiceFrequencyKeep));
+    public static FrequencyChoice Remove { get; } = new(FrequencyMode.Remove, null, Messages.Get(Msg.ChoiceFrequencyRemove));
 
     private static readonly (FrequencyRole Role, string Name, string Example)[] Roles =
     [
@@ -110,24 +118,49 @@ public sealed class FrequencySetEditor
         (FrequencyRole.Other, Messages.Get(Msg.PositionOther), "RWY 9 FREQ 123.9"),
     ];
 
-    public FrequencySetEditor(IReadOnlyDictionary<FrequencyRole, FrequencySetting> settings, Action changed)
+    public FrequencySetEditor(IReadOnlyList<AirportFrequency> list,
+        IReadOnlyDictionary<FrequencyRole, FrequencySetting> settings, Action changed)
     {
         _changed = changed;
-        Load(settings);
+        Load(list, settings);
     }
 
     public ObservableCollection<FrequencyRoleSetting> Rows { get; } = [];
 
+    /// <summary>The airport lists at least one usable frequency, so Replace choices are offered.</summary>
+    public bool HasListed { get; private set; }
+
     /// <summary>Replaces the rows without reporting a change (the caller decides what to save).</summary>
-    public void Load(IReadOnlyDictionary<FrequencyRole, FrequencySetting> settings)
+    public void Load(IReadOnlyList<AirportFrequency> list, IReadOnlyDictionary<FrequencyRole, FrequencySetting> settings)
     {
+        var listed = list.Where(f => f.IsUsable)
+            .DistinctBy(f => f.Frequency.Trim())
+            .Select(f => new FrequencyChoice(FrequencyMode.Override, f.Frequency.Trim(), LabelFor(f)))
+            .ToList();
+        HasListed = listed.Count > 0;
         Rows.Clear();
         foreach (var (role, name, example) in Roles)
-            Rows.Add(new FrequencyRoleSetting(role, name, example, settings.GetValueOrDefault(role), _ => _changed()));
+            Rows.Add(new FrequencyRoleSetting(role, name, example, listed, settings.GetValueOrDefault(role), _ => _changed()));
     }
 
     public Dictionary<FrequencyRole, FrequencySetting> ToDictionary() =>
-        Rows.Where(r => r.Mode != FrequencyMode.Off).ToDictionary(r => r.Role, r => r.ToSetting());
+        Rows.Where(r => r.Selected.Mode != FrequencyMode.Off).ToDictionary(r => r.Role, r => r.ToSetting());
+
+    /// <summary>A listed frequency as its dropdown entry: "Replace with 121.800, Ground South (SFO_S_GND)".</summary>
+    public static string LabelFor(AirportFrequency f)
+    {
+        var frequency = f.Frequency.Trim();
+        var label = (f.Name, f.Login) switch
+        {
+            ({ } name, { } login) => Messages.Get(Msg.FrequencyNameAndLogin, new { name, login }),
+            ({ } name, null) => name,
+            (null, { } login) => login,
+            _ => null,
+        };
+        return label is null
+            ? Messages.Get(Msg.ChoiceFrequencyReplace, new { frequency })
+            : Messages.Get(Msg.ChoiceFrequencyReplaceLabeled, new { frequency, label });
+    }
 
     /// <summary>The position's name as the settings show it, such as "Ground".</summary>
     public static string NameOf(FrequencyRole role) => Roles.First(r => r.Role == role).Name;

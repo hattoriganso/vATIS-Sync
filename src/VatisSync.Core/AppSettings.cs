@@ -44,9 +44,6 @@ public sealed record AppSettings
     /// <summary>Built-in rule ids the user switched off.</summary>
     public List<string> DisabledRules { get; init; } = [];
 
-    /// <summary>Default per-position handling of frequencies. Roles not listed are Off. Airports may customize their own.</summary>
-    public Dictionary<FrequencyRole, FrequencySetting> Frequencies { get; init; } = [];
-
     public bool StartSyncOnLaunch { get; init; }
 
     public bool StartWithWindows { get; init; }
@@ -75,7 +72,6 @@ public sealed record AppSettings
         ReviewScreen = (ReviewScreen ?? "").Trim() is { Length: <= 64 } screen ? screen : "",
         Airports = CleanIcaos(Airports),
         DisabledRules = (DisabledRules ?? []).Where(r => !string.IsNullOrWhiteSpace(r)).Distinct().ToList(),
-        Frequencies = CleanFrequencies(Frequencies),
     };
 
     public SyncOptions ToSyncOptions()
@@ -90,21 +86,8 @@ public sealed record AppSettings
             ConnectProfileStations = n.ConnectProfileStations,
             LaunchVatis = n.LaunchVatis,
             DisabledRules = n.DisabledRules,
-            Frequencies = n.Frequencies,
         };
     }
-
-    /// <summary>The rules and frequencies an airport that follows the defaults uses.</summary>
-    public AirportRules Defaults() => new(DisabledRules, Frequencies);
-
-    /// <summary>Drops roles that are Off. An Override with no valid frequency yet is kept (the user may still be typing);
-    /// <see cref="FrequencyDetector.Apply"/> treats it as Off.</summary>
-    internal static Dictionary<FrequencyRole, FrequencySetting> CleanFrequencies(
-        Dictionary<FrequencyRole, FrequencySetting>? frequencies) =>
-        (frequencies ?? [])
-            .Where(kv => kv.Value is not null)
-            .Where(kv => kv.Value.Mode != FrequencyMode.Off)
-            .ToDictionary(kv => kv.Key, kv => kv.Value with { Frequency = kv.Value.Frequency?.Trim() });
 
     private static List<string> CleanIcaos(IEnumerable<string>? airports) =>
         (airports ?? []).Select(Icao.Normalize).OfType<string>().Distinct().ToList();

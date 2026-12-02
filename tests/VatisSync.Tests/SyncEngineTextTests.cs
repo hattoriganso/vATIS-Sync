@@ -66,10 +66,13 @@ public class SyncEngineTextTests : SyncEngineTestBase
     {
         var r = new Rig(Rig.Fast() with
         {
-            Frequencies = new Dictionary<FrequencyRole, FrequencySetting>
+            PerAirport = new Dictionary<string, AirportRules>
             {
-                [FrequencyRole.Ground] = new(FrequencyMode.Remove),
-                [FrequencyRole.Tower] = new(FrequencyMode.Override, "118.5"),
+                ["KSFO"] = new([], new Dictionary<FrequencyRole, FrequencySetting>
+                {
+                    [FrequencyRole.Ground] = new(FrequencyMode.Remove),
+                    [FrequencyRole.Tower] = new(FrequencyMode.Override, "118.5"),
+                }),
             },
         });
         r.Vatis.Add("KSFO");
@@ -83,12 +86,10 @@ public class SyncEngineTextTests : SyncEngineTestBase
     }
 
     [Fact]
-    public async Task An_airport_that_customizes_frequencies_does_not_use_the_defaults()
+    public async Task Each_airport_uses_its_own_frequencies_and_one_without_settings_keeps_them_all()
     {
         var r = new Rig(Rig.Fast() with
         {
-            Frequencies = new Dictionary<FrequencyRole, FrequencySetting>
-                { [FrequencyRole.Ground] = new(FrequencyMode.Remove) },
             PerAirport = new Dictionary<string, AirportRules>
             {
                 ["KOAK"] = new([], new Dictionary<FrequencyRole, FrequencySetting>
@@ -103,7 +104,7 @@ public class SyncEngineTextTests : SyncEngineTestBase
         await WaitIdle(r);
         await r.Engine.StopAsync();
 
-        Assert.Equal("ILS RWY 28R IN USE. TWR FREQ 120.5. TWY B CLSD.", r.Vatis.Configures("KSFO")[^1].Conditions.Trim()); // default: removed
+        Assert.Equal("ILS RWY 28R IN USE. CTC GND ON 121.65 FOR TAXI. TWR FREQ 120.5. TWY B CLSD.", r.Vatis.Configures("KSFO")[^1].Conditions.Trim()); // no settings: kept
         Assert.Equal("ILS RWY 28R IN USE. CTC GND ON 121.9 FOR TAXI. TWR FREQ 120.5. TWY B CLSD.", r.Vatis.Configures("KOAK")[^1].Conditions.Trim()); // own: replaced
     }
 

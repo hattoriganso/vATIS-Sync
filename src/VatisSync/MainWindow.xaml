@@ -750,13 +750,19 @@
                                                               Visibility="{Binding CustomRules, Converter={StaticResource BoolToVisibility}}"/>
 
                                                 <TextBlock Text="{t:Text main.frequencies}" Style="{StaticResource Section}"/>
-                                                <CheckBox IsChecked="{Binding UseDefaultFrequencies}" Content="{t:Text main.use-the-default-settings}" Margin="0,0,0,8"
-                                                          AutomationProperties.Name="{t:Text main.use-the-default-frequencies-name}"/>
-                                                <StackPanel Margin="22,2,0,0" Visibility="{Binding CustomFrequencies, Converter={StaticResource BoolToVisibility}}">
-                                                    <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,8"
-                                                               Text="{t:Text main.keep-the-text-remove-the-instruction}"/>
-                                                    <ItemsControl ItemsSource="{Binding Frequencies.Rows}" Focusable="False"/>
+                                                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,8"
+                                                           Text="{t:Text main.keep-the-text-remove-the-instruction}"/>
+                                                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,8" Foreground="{DynamicResource TextStrong}"
+                                                           Text="{t:Text main.no-frequencies-listed}"
+                                                           Visibility="{Binding HasNoListedFrequencies, Converter={StaticResource BoolToVisibility}}"/>
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                                    <Button Content="{t:Text main.open-this-airports-file}"
+                                                            Command="{Binding DataContext.OpenAirportFileCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding}"/>
+                                                    <TextBlock Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,0,0"
+                                                               Text="{t:Text main.the-list-is-read-again}"/>
                                                 </StackPanel>
+                                                <ItemsControl ItemsSource="{Binding Frequencies.Rows}" Focusable="False"/>
                                             </StackPanel>
                                         </ScrollViewer>
                                     </TabItem>

@@ -42,8 +42,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         ConnectAirports = new ObservableCollection<string>(_saved.Airports);
         DefaultRules = new RuleSetEditor(_saved.DisabledRules,
             () => Update(s => s with { DisabledRules = DefaultRules!.Disabled }, name: null));
-        DefaultFrequencies = new FrequencySetEditor(_saved.Frequencies,
-            () => Update(s => s with { Frequencies = DefaultFrequencies!.ToDictionary() }, name: null));
     }
 
     /// <summary>The settings as saved, with out-of-range values already corrected.</summary>
@@ -66,8 +64,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         new(ThemePreference.Light, Messages.Get(Msg.ChoiceThemeLight)),
         new(ThemePreference.Dark, Messages.Get(Msg.ChoiceThemeDark)),
     ];
-
-    public static IReadOnlyList<FrequencyModeChoice> FrequencyModeChoices => FrequencySetEditor.ModeChoices;
 
     // The settings
 
@@ -145,7 +141,6 @@ public sealed partial class SettingsViewModel : ObservableObject
     // The defaults every airport follows unless it has its own
 
     public RuleSetEditor DefaultRules { get; }
-    public FrequencySetEditor DefaultFrequencies { get; }
 
     // "Connect only these airports"
 
@@ -187,15 +182,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             if (!File.Exists(path)) File.WriteAllText(path, Messages.Get(Msg.RulesStarterFile));
-            try
-            {
-                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
-            }
-            catch (System.ComponentModel.Win32Exception)
-            {
-                // Windows often has no program for .toml files; Notepad is always there.
-                Process.Start(new ProcessStartInfo("notepad.exe", $"\"{path}\"") { UseShellExecute = true });
-            }
+            TextFileLauncher.Open(path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {

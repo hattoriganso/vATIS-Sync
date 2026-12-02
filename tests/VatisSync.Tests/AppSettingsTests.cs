@@ -142,75 +142,54 @@ public class AppSettingsTests : TempDirTests
     }
 
     [Fact]
-    public void Frequency_settings_round_trip_as_readable_json()
-    {
-        var store = new SettingsStore(SettingsPath);
-        store.Save(new AppSettings
-        {
-            Frequencies = new()
-            {
-                [FrequencyRole.Ground] = new(FrequencyMode.Override, " 121.900 "),
-                [FrequencyRole.Ramp] = new(FrequencyMode.Remove),
-                [FrequencyRole.Tower] = new(FrequencyMode.Off), // Off is the default and is not stored
-            },
-        });
-
-        var json = File.ReadAllText(SettingsPath);
-        Assert.Contains("\"Ground\"", json);
-        Assert.Contains("\"Override\"", json);
-
-        var s = store.Load();
-        Assert.Equal(new FrequencySetting(FrequencyMode.Override, "121.900"), s.Frequencies[FrequencyRole.Ground]);
-        Assert.Equal(FrequencyMode.Remove, s.Frequencies[FrequencyRole.Ramp].Mode);
-        Assert.False(s.Frequencies.ContainsKey(FrequencyRole.Tower));
-    }
-
-    [Fact]
-    public void An_override_without_a_valid_frequency_is_kept_in_the_file_but_acts_as_off()
-    {
-        var s = new AppSettings
-        {
-            Frequencies = new()
-            {
-                [FrequencyRole.Ground] = new(FrequencyMode.Override, "12"),
-                [FrequencyRole.Tower] = new(FrequencyMode.Override, "118.5"),
-            },
-        };
-
-        Assert.Equal(FrequencyMode.Override, s.Normalized().Frequencies[FrequencyRole.Ground].Mode);
-        var options = s.ToSyncOptions().Frequencies;
-        Assert.Equal("CTC GND ON 121.9. TWR ON 118.5.", FrequencyDetector.Apply("CTC GND ON 121.9. TWR ON 120.1.", options));
-    }
-
-    [Fact]
-    public void Missing_or_unknown_frequency_entries_are_tolerated()
+    public void Default_frequencies_from_an_older_settings_file_are_ignored()
     {
         Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
-        File.WriteAllText(SettingsPath, "{ \"frequencies\": { \"ground\": { \"mode\": \"remove\" } } }");
-        Assert.Equal(FrequencyMode.Remove, new SettingsStore(SettingsPath).Load().Frequencies[FrequencyRole.Ground].Mode);
+        File.WriteAllText(SettingsPath, "{ \"frequencies\": { \"ground\": { \"mode\": \"remove\" } }, \"intervalMinutes\": 7 }");
+        var store = new SettingsStore(SettingsPath);
+        Assert.Equal(7, store.Load().IntervalMinutes);
+
+        store.Save(store.Load());
+        Assert.DoesNotContain("requencies", File.ReadAllText(SettingsPath)); // gone once saved
+        Assert.Empty(store.Load().ToSyncOptions().RulesFor("KSFO").Frequencies); // an airport without a file changes no frequency
     }
 
     [Fact]
-    public void Each_section_of_an_airport_follows_the_defaults_or_its_own_copy()
+    public void An_airport_follows_the_default_rules_or_its_own_and_always_uses_its_own_frequencies()
     {
-        var defaults = new AppSettings
-        {
-            DisabledRules = ["drone-laser-reports"],
-            Frequencies = new() { [FrequencyRole.Ground] = new(FrequencyMode.Remove) },
-        };
+        var defaults = new AppSettings { DisabledRules = ["drone-laser-reports"] };
 
-        // Own frequencies (the default Ground removal does not apply), default rules.
         var ksfo = new AirportSettings
         {
-            UseDefaultFrequencies = false,
-            Frequencies = new() { [FrequencyRole.Tower] = new(FrequencyMode.Override, "118.5") },
-        }.Resolve(defaults.Defaults());
+            FrequencyList = [new("118.500")],
+            Frequencies = new() { [FrequencyRole.Tower] = new(FrequencyMode.Override, "118.500") },
+        }.Resolve(defaults.DisabledRules);
         Assert.Equal(["drone-laser-reports"], ksfo.DisabledRules);
         Assert.Equal([FrequencyRole.Tower], ksfo.Frequencies.Keys);
 
-        // Own rules (all on), default frequencies.
-        var koak = new AirportSettings { UseDefaultRules = false, DisabledRules = [] }.Resolve(defaults.Defaults());
+        var koak = new AirportSettings { UseDefaultRules = false, DisabledRules = [] }.Resolve(defaults.DisabledRules);
         Assert.Empty(koak.DisabledRules);
-        Assert.Equal(FrequencyMode.Remove, koak.Frequencies[FrequencyRole.Ground].Mode);
+        Assert.Empty(koak.Frequencies);
+    }
+
+    [Fact]
+    public void A_replace_with_a_frequency_the_list_does_not_have_keeps_the_real_text()
+    {
+        var settings = new AirportSettings
+        {
+            FrequencyList = [new("121.900"), new("999.9")],
+            Frequencies = new()
+            {
+                [FrequencyRole.Ground] = new(FrequencyMode.Override, "121.800"), // not listed
+                [FrequencyRole.Tower] = new(FrequencyMode.Override, "999.9"),    // listed, not usable
+                [FrequencyRole.Ramp] = new(FrequencyMode.Override, " 121.900 "), // listed
+                [FrequencyRole.Approach] = new(FrequencyMode.Remove),
+            },
+        };
+
+        var rules = settings.Resolve([]);
+        Assert.Equal([FrequencyRole.Approach, FrequencyRole.Ramp], rules.Frequencies.Keys.Order());
+        Assert.Equal("121.900", rules.Frequencies[FrequencyRole.Ramp].Frequency);
+        Assert.Equal("CTC GND ON 121.65. RAMP 121.900.", FrequencyDetector.Apply("CTC GND ON 121.65. RAMP 122.95.", rules.Frequencies));
     }
 }

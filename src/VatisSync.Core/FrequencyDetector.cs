@@ -39,6 +39,16 @@ public enum FrequencyMode
 /// <summary>A role's mode plus, for <see cref="FrequencyMode.Override"/>, the frequency to write (for example "121.900").</summary>
 public sealed record FrequencySetting(FrequencyMode Mode = FrequencyMode.Off, string? Frequency = null);
 
+/// <summary>
+/// One frequency of an airport, listed by hand in its settings file. <see cref="Name"/> ("Ground South") and
+/// <see cref="Login"/> (the VATSIM login, "SFO_S_GND") only label it for the user.
+/// </summary>
+public sealed record AirportFrequency(string Frequency, string? Name = null, string? Login = null)
+{
+    /// <summary>The frequency can be written into the D-ATIS (an 8.33 kHz channel in the airband).</summary>
+    public bool IsUsable => FrequencyDetector.Check(Frequency) == FrequencyCheck.Ok;
+}
+
 /// <summary>One frequency instruction found in the text. Offsets index into the text given to <see cref="FrequencyDetector.Detect"/>.</summary>
 /// <param name="Roles">Positions named by the instruction. Empty when it names none (treated as <see cref="FrequencyRole.Other"/>).</param>
 /// <param name="Ignored">The instruction is about something this feature never touches (the ATIS frequency, Flight Service).</param>

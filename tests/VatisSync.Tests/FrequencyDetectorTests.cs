@@ -240,16 +240,18 @@ public class FrequencyDetectorTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void An_airport_keeps_an_unusable_override_as_typed_so_the_summary_can_say_why()
+    public void An_airport_keeps_an_unusable_listed_frequency_as_written_so_the_summary_can_say_why()
     {
-        var defaults = new AirportRules([], new Dictionary<FrequencyRole, FrequencySetting>
+        var settings = new AirportSettings
         {
-            [FrequencyRole.Ground] = Override("12x.9"),
-        });
-        var rules = new AirportSettings().Resolve(defaults);
+            FrequencyList = [new("12x.9")],
+            Frequencies = new() { [FrequencyRole.Ground] = Override("12x.9") },
+        };
+        var rules = settings.Resolve([]);
 
-        Assert.Equal("12x.9", rules.Frequencies[FrequencyRole.Ground].Frequency);
-        Assert.NotNull(FrequencyCheckText.Problem(rules.Frequencies[FrequencyRole.Ground].Frequency));
+        Assert.Equal("12x.9", Assert.Single(settings.FrequencyList).Frequency);
+        Assert.NotNull(FrequencyCheckText.Problem(settings.FrequencyList[0].Frequency));
+        Assert.Empty(rules.Frequencies);
         const string text = "CTC GND ON 121.9.";
         Assert.Equal(text, FrequencyDetector.Apply(text, rules.Frequencies)); // and the text is untouched
     }
