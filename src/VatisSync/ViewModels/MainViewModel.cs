@@ -53,8 +53,8 @@ public sealed partial class MainViewModel : ObservableObject
         _engineFactory = engineFactory ?? (o => services.CreateEngine(o, approver));
 
         store.Warning += m => OnUi(() => { AddLog(m, LogKind.Warning); Notify("settings-file", NoticeKind.Warning, m); });
-        services.Replacements.Warning += m => OnUi(() => { AddLog(m, LogKind.Warning); Notify("rules-file", NoticeKind.Warning, m); });
-        Settings = new SettingsViewModel(store, (message, kind) => AddLog(message, kind), activityLog);
+        Settings = new SettingsViewModel(store, (message, kind) => AddLog(message, kind), activityLog,
+            airportsFolder: _airportFiles.Folder);
         Settings.Changed += OnSettingsChanged;
         Settings.PropertyChanged += (_, e) =>
         {

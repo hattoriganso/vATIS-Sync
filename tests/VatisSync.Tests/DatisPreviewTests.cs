@@ -29,20 +29,14 @@ public class DatisPreviewTests
         }
     }
 
-    private sealed class FakeReplacements(Dictionary<string, ReplacementRules>? rules = null) : IReplacementSource
-    {
-        public Task<IReadOnlyDictionary<string, ReplacementRules>> GetAsync(IEnumerable<string> airports, CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyDictionary<string, ReplacementRules>>(rules ?? []);
-    }
-
     private static AirportRules Defaults() => new([], new Dictionary<FrequencyRole, FrequencySetting>());
 
     private static (DatisPreviewBuilder Builder, FakeDatis Datis, FakeTime Time) Rig(
-        Func<DatisFetchResult>? next = null, Dictionary<string, ReplacementRules>? local = null)
+        Func<DatisFetchResult>? next = null)
     {
         var time = new FakeTime();
         var datis = new FakeDatis(next ?? (() => new([Entry("KSFO", Sfo, TimeSpan.FromMinutes(10))], false, null)));
-        return (new DatisPreviewBuilder(new DatisCache(datis, time), new FakeReplacements(local), time), datis, time);
+        return (new DatisPreviewBuilder(new DatisCache(datis, time), time), datis, time);
     }
 
     private static string Joined(IEnumerable<DiffSegment> segments, DiffKind kind) =>
@@ -89,16 +83,6 @@ public class DatisPreviewTests
         Assert.Contains("CTC GND ON 121.9 FOR TAXI.", station.Conditions);
         Assert.Contains("121.65", Joined(station.ConditionsDiff, DiffKind.Removed));
         Assert.Contains("121.9", Joined(station.ConditionsDiff, DiffKind.Added));
-    }
-
-    [Fact]
-    public async Task The_airports_own_replacement_rules_apply_too()
-    {
-        var (builder, _, _) = Rig(local: new() { ["KSFO"] = new List<KeyValuePair<string, string>> { new(@"\bTWY B CLSD\b", "TWY B CLOSED") } });
-
-        var station = (await builder.BuildAsync([K("KSFO")], Defaults())).Stations.Single();
-
-        Assert.Equal("TWY B CLOSED", station.Notams); // a rule swallows the full stop after what it matches, as it always has
     }
 
     [Fact]
@@ -182,7 +166,7 @@ public class DatisPreviewTests
         var time = new FakeTime();
         var datis = new FakeDatis(() => new([Entry("KSFO", Sfo, TimeSpan.FromMinutes(10))], false, null));
         var cache = new DatisCache(datis, time);
-        var builder = new DatisPreviewBuilder(cache, new FakeReplacements(), time);
+        var builder = new DatisPreviewBuilder(cache, time);
 
         await cache.FetchAsync(); // the sync's refreshes
         time.Current += TimeSpan.FromSeconds(20);

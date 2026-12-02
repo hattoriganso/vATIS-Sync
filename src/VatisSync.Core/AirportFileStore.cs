@@ -231,7 +231,9 @@ public sealed class AirportFileStore(string? folder = null) : IDisposable
 
         return new AirportSettings
         {
-            UseDefaultRules = !(table.TryGetValue("use-default-rules", out var ur) && ur is false),
+            // "use-default-rules" is the name files written before the rename to global rules used; it is still read.
+            UseDefaultRules = !((table.TryGetValue("use-global-rules", out var ur) || table.TryGetValue("use-default-rules", out ur))
+                                && ur is false),
             DisabledRules = rules,
             FrequencyList = list,
             Frequencies = frequencies,
@@ -261,9 +263,9 @@ public sealed class AirportFileStore(string? folder = null) : IDisposable
         sb.AppendLine("# The app writes this file whenever you change this airport's settings. You can edit it by hand; the app");
         sb.AppendLine("# reads it again when it changes. Comments you add are not kept the next time the app saves it.");
         sb.AppendLine();
-        sb.AppendLine("# true: this airport follows the default rules chosen in Settings. false: it uses the list below.");
-        sb.AppendLine($"use-default-rules = {Bool(settings.UseDefaultRules)}");
-        sb.AppendLine("# Built-in rules switched OFF for this airport (only used when use-default-rules is false).");
+        sb.AppendLine("# true: this airport uses the global rules chosen in Settings. false: it uses its own local rules below.");
+        sb.AppendLine($"use-global-rules = {Bool(settings.UseDefaultRules)}");
+        sb.AppendLine("# Built-in rules switched OFF for this airport (only used when use-global-rules is false).");
         sb.AppendLine("# Rule names: " + string.Join(", ", BuiltInRules.All.Select(r => r.Id)));
         sb.AppendLine($"disabled-rules = [{string.Join(", ", settings.DisabledRules.Select(Quote))}]");
         sb.AppendLine();

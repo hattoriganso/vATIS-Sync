@@ -95,7 +95,7 @@ public class AirportFileStoreTests : TempDirTests
         var store = Store();
         store.Save("KSFO", Custom());
         store.Save("KOAK", new AirportSettings { UseDefaultRules = false, DisabledRules = ["flight-service-pointers"] });
-        File.WriteAllText(Path.Combine(Folder, "notes.toml"), "use-default-rules = false");
+        File.WriteAllText(Path.Combine(Folder, "notes.toml"), "use-global-rules = false");
         File.WriteAllText(Path.Combine(Folder, "KMIA.toml.broken"), "x");
         File.WriteAllText(Path.Combine(Folder, "KJFK.toml.tmp"), "x");
 
@@ -116,7 +116,7 @@ public class AirportFileStoreTests : TempDirTests
         Directory.CreateDirectory(Folder);
         File.WriteAllText(Path.Combine(Folder, "KSFO.toml"), """
             # my notes about KSFO
-            use-default-rules = false   # I want my own list here
+            use-global-rules = false   # I want my own list here
             disabled-rules = ["drone-laser-reports", ""]
             favourite-colour = "blue"
 
@@ -162,6 +162,23 @@ public class AirportFileStoreTests : TempDirTests
     }
 
     [Fact]
+    public void Local_rules_written_under_the_old_key_name_are_still_read_and_saved_under_the_new_one()
+    {
+        var old = AirportFileStore.Parse("""
+            use-default-rules = false
+            disabled-rules = ["drone-laser-reports"]
+            """);
+        Assert.False(old.UseDefaultRules);
+        Assert.Equal(["drone-laser-reports"], old.DisabledRules);
+
+        var store = Store();
+        store.Save("KSFO", old);
+        var text = File.ReadAllText(store.PathFor("KSFO"));
+        Assert.Contains("use-global-rules = false", text);
+        Assert.DoesNotContain("use-default-rules", text);
+    }
+
+    [Fact]
     public void An_airport_that_only_lists_frequencies_keeps_its_file()
     {
         var store = Store();
@@ -179,9 +196,9 @@ public class AirportFileStoreTests : TempDirTests
         Assert.Contains("# [[frequency]]", text);
         Assert.True(AirportFileStore.Parse(text).IsDefault); // the example is commented out
 
-        File.WriteAllText(path, "use-default-rules = false");
+        File.WriteAllText(path, "use-global-rules = false");
         store.EnsureFile("KSFO");
-        Assert.Equal("use-default-rules = false", File.ReadAllText(path));
+        Assert.Equal("use-global-rules = false", File.ReadAllText(path));
         Assert.Null(store.EnsureFile("../X"));
     }
 
@@ -209,7 +226,7 @@ public class AirportFileStoreTests : TempDirTests
         store.FileChanged += changed.Enqueue;
         store.StartWatching();
 
-        File.WriteAllText(Path.Combine(Folder, "KSFO.toml"), "use-default-rules = false");
+        File.WriteAllText(Path.Combine(Folder, "KSFO.toml"), "use-global-rules = false");
         File.WriteAllText(Path.Combine(Folder, "notes.txt"), "x");
 
         var until = DateTime.UtcNow.AddSeconds(5);

@@ -93,7 +93,7 @@ public class SecurityTests
     // ---- 1. approval gate ----
 
     private static SyncEngine Engine(Vatis vatis, Datis datis, Approver approver) =>
-        new(vatis, datis, new NoReplacements(), new NoPosition(), new Launcher(),
+        new(vatis, datis, new NoPosition(), new Launcher(),
             new SyncOptions
             {
                 Airports = ["KSFO"],

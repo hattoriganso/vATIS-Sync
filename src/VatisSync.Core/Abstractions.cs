@@ -16,12 +16,6 @@ public interface IDatisSource
     Task<DatisFetchResult> FetchAsync(CancellationToken ct = default);
 }
 
-public interface IReplacementSource
-{
-    /// <summary>Rules per airport ICAO (e.g. "KSFO"). Airports without rules are absent from the result.</summary>
-    Task<IReadOnlyDictionary<string, ReplacementRules>> GetAsync(IEnumerable<string> airports, CancellationToken ct = default);
-}
-
 /// <summary>The position last used in CRC, split from its callsign: "SFO_TWR" -> ("SFO", "TWR").</summary>
 public sealed record CrcPosition(string Prefix, string Suffix);
 

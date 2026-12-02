@@ -4,7 +4,7 @@ namespace VatisSync.Services;
 
 /// <summary>
 /// The real services the app runs on, built once at startup and handed to the window's view model: one HTTP client, one
-/// copy of the real-world D-ATIS feed shared by the sync and the Summary, and one store for the user's rules.
+/// copy of the real-world D-ATIS feed shared by the sync and the Summary.
 /// </summary>
 public sealed class AppServices
 {
@@ -19,12 +19,9 @@ public sealed class AppServices
         var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
         http.DefaultRequestHeaders.UserAgent.ParseAdd($"VatisSync/{AppVersion.Number} (+https://github.com/hattoriganso/vATIS-Sync)");
 
-        Replacements = new LocalReplacementStore(LocalReplacementStore.DefaultUserFilePath);
         Datis = new DatisCache(new DatisFetcher(http));
-        Preview = new DatisPreviewBuilder(Datis, Replacements);
+        Preview = new DatisPreviewBuilder(Datis);
     }
-
-    public LocalReplacementStore Replacements { get; }
 
     /// <summary>The real-world D-ATIS: the sync downloads on every refresh, the Summary reuses a recent download.</summary>
     public DatisCache Datis { get; }
@@ -42,7 +39,6 @@ public sealed class AppServices
     public SyncEngine CreateEngine(SyncOptions options, IUpdateApprover? approver = null) => new(
         new VatisClient(new WebSocketVatisSocketFactory(), _trace),
         Datis,
-        Replacements,
         new CrcPositionResolver(),
         new VatisLauncher(),
         options,

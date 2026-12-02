@@ -217,15 +217,20 @@
             <TabItem Header="{t:Text window.rules}" Padding="16,6">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="20,16,20,20">
-                        <TextBlock Text="{t:Text settings.default-rules-for-all-airports}" Style="{StaticResource CardTitle}" Margin="0,0,0,2"/>
+                        <TextBlock Text="{t:Text settings.global-rules}" Style="{StaticResource CardTitle}" Margin="0,0,0,2"/>
                         <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,10"
-                                   Text="{t:Text settings.every-airport-follows-these-unless-you}"/>
+                                   Text="{t:Text settings.every-airport-uses-these-unless}"/>
                         <ItemsControl ItemsSource="{Binding DefaultRules.Rules}" Focusable="False"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                            <Button Content="{t:Text settings.open-my-rules-file}" Command="{Binding OpenRulesFileCommand}"/>
-                            <TextBlock Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,0,0"
-                                       Text="{t:Text settings.write-your-own-rules-for-a}"/>
-                        </StackPanel>
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Button Content="{t:Text settings.open-the-airports-folder}" Command="{Binding OpenAirportsFolderCommand}"
+                                    VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,0,0"
+                                       Text="{t:Text settings.each-airport-has-its-own-file}"/>
+                        </Grid>
 
                     </StackPanel>
                 </ScrollViewer>

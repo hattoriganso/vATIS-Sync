@@ -156,11 +156,11 @@ public abstract class SyncEngineTestBase
         public List<string> Logs { get; } = [];
 
         public Rig(SyncOptions? options = null, CrcPosition? position = null, IUpdateApprover? approver = null,
-            IReplacementSource? replacements = null, DateTimeOffset? now = null, FakeLauncher? launcher = null)
+            DateTimeOffset? now = null, FakeLauncher? launcher = null)
         {
             options ??= Fast();
             Launcher = launcher ?? new();
-            Engine = new SyncEngine(Vatis, Datis, replacements ?? new NoReplacements(), new FakePosition(position),
+            Engine = new SyncEngine(Vatis, Datis, new FakePosition(position),
                 Launcher, options, new FixedTime(now ?? Now), approver);
             Engine.Log += m => { lock (Logs) Logs.Add(m); };
         }

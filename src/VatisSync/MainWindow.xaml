@@ -741,10 +741,9 @@
                                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                                             <StackPanel Margin="16,14,16,16">
                                                 <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,14"
-                                                           Text="{t:Text main.each-airport-follows-the-defaults-chosen}"/>
+                                                           Text="{t:Text main.this-airport-uses-the-global-rules}"/>
                                                 <TextBlock Text="{t:Text window.rules}" Style="{StaticResource Section}" Margin="0,0,0,6"/>
-                                                <CheckBox IsChecked="{Binding UseDefaultRules}" Content="{t:Text main.use-the-default-settings}" Margin="0,0,0,8"
-                                                          AutomationProperties.Name="{t:Text main.use-the-default-rules-name}"/>
+                                                <CheckBox IsChecked="{Binding UseDefaultRules}" Content="{t:Text main.use-the-global-rules}" Margin="0,0,0,8"/>
                                                 <!-- Indented under the checkbox that switches them on, so it reads as its contents -->
                                                 <ItemsControl ItemsSource="{Binding Rules.Rules}" Margin="22,2,0,0" Focusable="False"
                                                               Visibility="{Binding CustomRules, Converter={StaticResource BoolToVisibility}}"/>

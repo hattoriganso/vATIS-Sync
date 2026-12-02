@@ -5,12 +5,6 @@ namespace VatisSync.Tests;
 /// <summary>The Summary shows exactly what the sync writes.</summary>
 public class SyncEngineSummaryTests : SyncEngineTestBase
 {
-    private sealed class FixedReplacements(Dictionary<string, ReplacementRules> rules) : IReplacementSource
-    {
-        public Task<IReadOnlyDictionary<string, ReplacementRules>> GetAsync(IEnumerable<string> airports, CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyDictionary<string, ReplacementRules>>(rules);
-    }
-
     [Theory]
     [MemberData(nameof(Captures.Files), MemberType = typeof(Captures))]
     public async Task The_summary_shows_exactly_what_the_sync_writes(string capture)
@@ -30,9 +24,7 @@ public class SyncEngineSummaryTests : SyncEngineTestBase
                 [first] = new([], new Dictionary<FrequencyRole, FrequencySetting> { [FrequencyRole.Tower] = new(FrequencyMode.Override, "118.5") }),
             },
         };
-        var replacements = new FixedReplacements(new() { [first] = [new("RWY", "RUNWAY")], [stations[^1].Icao] = [new("CLSD", "CLOSED")] });
-
-        var r = new Rig(options, replacements: replacements, now: now);
+        var r = new Rig(options, now: now);
         foreach (var key in stations)
             r.Vatis.Add(key.Icao, key.VatisAtisType ?? "Combined");
         r.Datis.Entries = entries;
@@ -40,7 +32,7 @@ public class SyncEngineSummaryTests : SyncEngineTestBase
         await WaitIdle(r);
         await r.Engine.StopAsync();
 
-        var preview = new DatisPreviewBuilder(new DatisCache(new FixedDatis(entries), new FixedTime(now)), replacements, new FixedTime(now));
+        var preview = new DatisPreviewBuilder(new DatisCache(new FixedDatis(entries), new FixedTime(now)), new FixedTime(now));
         foreach (var airport in stations.GroupBy(k => k.Icao))
         {
             var shown = await preview.BuildAsync(airport.ToList(), options.RulesFor(airport.Key));

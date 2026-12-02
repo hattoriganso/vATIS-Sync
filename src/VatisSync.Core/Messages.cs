@@ -121,9 +121,7 @@ public static class Msg
     // Settings, rules and the app itself
     public static readonly MessageKey SettingsReadFailed = new("settings.read-failed", "path", "reason");
     public static readonly MessageKey SettingsSaveFailed = new("settings.save-failed", "path", "reason");
-    public static readonly MessageKey RulesInvalidFile = new("rules.invalid-file", "path");
-    public static readonly MessageKey RulesReadFailed = new("rules.read-failed", "path", "reason");
-    public static readonly MessageKey RulesOpenFailed = new("rules.open-failed", "path", "reason");
+    public static readonly MessageKey AirportsFolderOpenFailed = new("airports.folder-open-failed", "path", "reason");
     public static readonly MessageKey AirportFileOpenFailed = new("airports.open-failed", "icao", "path", "reason");
     public static readonly MessageKey SettingsApplyNextStart = new("settings.apply-next-start");
     public static readonly MessageKey AirportsReadFailed = new("airports.read-failed", "icao", "path", "reason");
@@ -134,7 +132,6 @@ public static class Msg
     public static readonly MessageKey AppUnexpected = new("app.unexpected", "path");
     public static readonly MessageKey AppUnexpectedNoFile = new("app.unexpected-no-file");
     public static readonly MessageKey AppUnexpectedLog = new("app.unexpected-log", "type", "message");
-    public static readonly MessageKey RulesStarterFile = new("rules.starter-file");
     public static readonly MessageKey NoticesMore = new("notices.more", "count");
 
     // The tray

@@ -27,7 +27,7 @@ public sealed class MainViewModelTests : IDisposable
             engineFactory: options =>
             {
                 lock (_engineOptions) _engineOptions.Add(options);
-                return new SyncEngine(_vatis, datis, new NoReplacements(), new NoPosition(), new FakeLauncher(),
+                return new SyncEngine(_vatis, datis, new NoPosition(), new FakeLauncher(),
                     options with { PostConnectDelay = TimeSpan.Zero, RetryDelay = TimeSpan.FromMilliseconds(30), StartupTimeout = TimeSpan.FromSeconds(1) });
             },
             stationsSource: _ => _profileDown
@@ -35,7 +35,7 @@ public sealed class MainViewModelTests : IDisposable
                 : Task.FromResult<IReadOnlyList<VatisStation>>(_vatis.Profile()),
             store: new SettingsStore(Path.Combine(_dir, "settings.json")),
             airportFiles: AirportFiles,
-            preview: new DatisPreviewBuilder(datis, new NoReplacements())));
+            preview: new DatisPreviewBuilder(datis)));
     }
 
     public void Dispose()

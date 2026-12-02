@@ -379,17 +379,9 @@
     <value>Couldn't save your settings. ({path}: {reason})</value>
     <comment>Yellow bar and Log, when the settings can't be saved. {path} is the file, {reason} why.</comment>
   </data>
-  <data name="rules.invalid-file" xml:space="preserve">
-    <value>Your rules file wasn't understood, so it was ignored: {path}. How it should look: https://github.com/hattoriganso/vATIS-Sync/blob/main/docs/rules.md</value>
-    <comment>Yellow bar and Log, when the controller's own rules file can't be understood. {path} is the file.</comment>
-  </data>
-  <data name="rules.read-failed" xml:space="preserve">
-    <value>Couldn't read your rules file {path}: {reason}</value>
-    <comment>Yellow bar and Log, when the controller's own rules file can't be read. {path} is the file, {reason} why.</comment>
-  </data>
-  <data name="rules.open-failed" xml:space="preserve">
-    <value>Couldn't open your rules file {path}: {reason}</value>
-    <comment>Yellow bar and Log, when Open my rules file fails. {path} is the file, {reason} why.</comment>
+  <data name="airports.folder-open-failed" xml:space="preserve">
+    <value>Couldn't open the airports folder {path}: {reason}</value>
+    <comment>Yellow bar and Log, when Open the airports folder (Settings, Rules tab) fails. {path} is the folder, {reason} why.</comment>
   </data>
   <data name="airports.open-failed" xml:space="preserve">
     <value>Couldn't open the settings file for {icao}, {path}: {reason}</value>
@@ -841,21 +833,17 @@
     <value>NOTAMs</value>
     <comment>Airport page, Summary tab, heading over the NOTAMs.</comment>
   </data>
-  <data name="main.each-airport-follows-the-defaults-chosen" xml:space="preserve">
-    <value>The rules follow the defaults chosen under Settings (the gear) until you untick "Use the default settings". The frequencies are this airport's own.</value>
+  <data name="main.this-airport-uses-the-global-rules" xml:space="preserve">
+    <value>This airport uses the global rules from Settings (the gear) until you untick "Use the global rules" to give it local rules of its own. The frequencies are always its own.</value>
     <comment>Airport page, Settings tab, at the top.</comment>
   </data>
   <data name="window.rules" xml:space="preserve">
     <value>Rules</value>
     <comment>Airport page, Settings tab, heading over the rules; also the Settings window's Rules tab.</comment>
   </data>
-  <data name="main.use-the-default-settings" xml:space="preserve">
-    <value>Use the default settings</value>
-    <comment>Airport page, Settings tab, the check box that makes the airport follow the defaults.</comment>
-  </data>
-  <data name="main.use-the-default-rules-name" xml:space="preserve">
-    <value>Use the default rules</value>
-    <comment>Airport page, Settings tab, screen reader name of the check box for the default rules.</comment>
+  <data name="main.use-the-global-rules" xml:space="preserve">
+    <value>Use the global rules</value>
+    <comment>Airport page, Settings tab, the check box that makes the airport use the global rules instead of local ones.</comment>
   </data>
   <data name="main.frequencies" xml:space="preserve">
     <value>Frequencies</value>
@@ -1051,21 +1039,21 @@
     <value>Otherwise connect every D-ATIS station in my open vATIS profile (up to the limit)</value>
     <comment>Settings window, Connections tab, check box.</comment>
   </data>
-  <data name="settings.default-rules-for-all-airports" xml:space="preserve">
-    <value>Default rules for all airports</value>
+  <data name="settings.global-rules" xml:space="preserve">
+    <value>Global rules</value>
     <comment>Settings window, Rules tab, heading.</comment>
   </data>
-  <data name="settings.every-airport-follows-these-unless-you" xml:space="preserve">
-    <value>Every airport follows these unless you untick "Use the default settings" on its page. Rules clean real-world text that does not make sense on VATSIM.</value>
+  <data name="settings.every-airport-uses-these-unless" xml:space="preserve">
+    <value>Every airport uses these unless it has local rules (untick "Use the global rules" on its page). Rules clean real-world text that does not make sense on VATSIM.</value>
     <comment>Settings window, Rules tab, under the heading.</comment>
   </data>
-  <data name="settings.open-my-rules-file" xml:space="preserve">
-    <value>Open my rules file</value>
-    <comment>Settings window, Rules tab, button.</comment>
+  <data name="settings.open-the-airports-folder" xml:space="preserve">
+    <value>Open the airports folder</value>
+    <comment>Settings window, Rules tab, button that opens the folder of airport files in Explorer.</comment>
   </data>
-  <data name="settings.write-your-own-rules-for-a" xml:space="preserve">
-    <value>Write your own rules for a single airport.</value>
-    <comment>Settings window, Rules tab, next to Open my rules file.</comment>
+  <data name="settings.each-airport-has-its-own-file" xml:space="preserve">
+    <value>One file per airport, with its settings and frequencies.</value>
+    <comment>Settings window, Rules tab, next to Open the airports folder.</comment>
   </data>
 
   <!-- Review window: the labels, buttons and hints written into its XAML -->
@@ -1124,20 +1112,6 @@
   <data name="rule.tfr-notam-pointers.description" xml:space="preserve">
     <value>Removes "TFR IN EFFECT" sentences and the "CHECK NOTAMS" pointer (NOTAMs are not available on VATSIM).</value>
     <comment>Settings, Rules tab and an airport's Settings tab: under the rule's name, what it removes.</comment>
-  </data>
-
-  <!-- Your own rules file -->
-  <data name="rules.starter-file" xml:space="preserve">
-    <value># Your own cleanup rules: one table per airport, one rule per line, run in the order written.
-# The pattern on the left is a regular expression; in single quotes a backslash needs no escaping.
-# An empty replacement removes what the pattern matches.
-# How to write them: https://github.com/hattoriganso/vATIS-Sync/blob/main/docs/rules.md
-#
-# [KSFO]
-# 'CLSD' = 'CLOSED'
-# 'CTC GC FOR PUSH' = ''
-</value>
-    <comment>What a new rules file (replacements.toml) holds when Open my rules file creates it. TOML: lines starting with # are comments.</comment>
   </data>
 
   <!-- The bar along the bottom -->

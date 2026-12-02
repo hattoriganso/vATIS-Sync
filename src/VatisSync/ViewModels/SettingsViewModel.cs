@@ -23,13 +23,15 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly Func<bool> _startupEnabled;
     private readonly Func<bool, bool> _setStartup;
     private readonly Action _playReviewSound;
+    private readonly string _airportsFolder;
     private AppSettings _saved;
 
     /// <param name="log">Where a problem the user should know about is written (the window's Log).</param>
     /// <param name="startupEnabled">Whether Windows starts the app at sign-in; the Run key in the registry by default.</param>
     /// <param name="setStartup">Turns that on or off; false if it could not be changed.</param>
     public SettingsViewModel(SettingsStore store, Action<string, LogKind> log, ActivityLog? activityLog = null,
-        Func<bool>? startupEnabled = null, Func<bool, bool>? setStartup = null, Action? playReviewSound = null)
+        Func<bool>? startupEnabled = null, Func<bool, bool>? setStartup = null, Action? playReviewSound = null,
+        string? airportsFolder = null)
     {
         _store = store;
         _log = log;
@@ -37,6 +39,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _startupEnabled = startupEnabled ?? StartupRegistration.IsEnabled;
         _setStartup = setStartup ?? StartupRegistration.Set;
         _playReviewSound = playReviewSound ?? ReviewPrompt.PlaySound;
+        _airportsFolder = airportsFolder ?? AirportFileStore.DefaultFolder;
 
         // The registry is the truth for autostart: the user may have removed it in Task Manager.
         _saved = store.Load() with { StartWithWindows = _startupEnabled() };
@@ -185,19 +188,18 @@ public sealed partial class SettingsViewModel : ObservableObject
         Update(s => s with { Airports = [.. ConnectAirports] }, name: null);
     }
 
+    /// <summary>Opens the folder of airport files in Explorer, creating it the first time.</summary>
     [RelayCommand]
-    private void OpenRulesFile()
+    private void OpenAirportsFolder()
     {
-        var path = LocalReplacementStore.DefaultUserFilePath;
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            if (!File.Exists(path)) File.WriteAllText(path, Messages.Get(Msg.RulesStarterFile));
-            TextFileLauncher.Open(path);
+            Directory.CreateDirectory(_airportsFolder);
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{_airportsFolder}\"") { UseShellExecute = true });
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
-            _log(Messages.Get(Msg.RulesOpenFailed, new { path, reason = ex.Message }), LogKind.Error);
+            _log(Messages.Get(Msg.AirportsFolderOpenFailed, new { path = _airportsFolder, reason = ex.Message }), LogKind.Error);
         }
     }
 

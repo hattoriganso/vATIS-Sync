@@ -29,7 +29,7 @@ public sealed record PreviewResult(
 /// a minute old) with the airport's rules and frequency settings applied, plus a comparison with the raw text. Read-only: it
 /// writes nothing anywhere. vATIS contractions and text the user deleted by hand are not applied (they live in vATIS).
 /// </summary>
-public sealed class DatisPreviewBuilder(DatisCache datis, IReplacementSource replacements, TimeProvider? time = null)
+public sealed class DatisPreviewBuilder(DatisCache datis, TimeProvider? time = null)
 {
     private static readonly Regex Letter = new(@"\bINFO\s+([A-Z])\b", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
@@ -44,9 +44,8 @@ public sealed class DatisPreviewBuilder(DatisCache datis, IReplacementSource rep
         var (fetch, fetchedAt) = await datis.GetAsync(forceRefresh, ct).ConfigureAwait(false);
         var now = _time.GetUtcNow();
 
-        var local = await replacements.GetAsync(stations.Select(s => s.Icao).Distinct(), ct).ConfigureAwait(false);
         var previews = stations.Distinct().Order()
-            .Select(key => BuildStation(key, DatisText.Compose(key, fetch.Entries, now, rules, local.GetValueOrDefault(key.Icao)),
+            .Select(key => BuildStation(key, DatisText.Compose(key, fetch.Entries, now, rules),
                 fetch.Entries, now))
             .ToList();
         return new PreviewResult(previews, fetch.Error, fetch.FromCache, fetchedAt);

@@ -7,7 +7,6 @@
 public sealed class SyncEngine(
     IVatisClient client,
     IDatisSource datis,
-    IReplacementSource replacements,
     IActivePositionProvider positions,
     IVatisLauncher launcher,
     SyncOptions options,
@@ -222,8 +221,6 @@ public sealed class SyncEngine(
         CancellationToken ct)
     {
         var stations = await DatisStationsAsync(ct).ConfigureAwait(false);
-        var airports = stations.Select(s => s.Key.Icao).Distinct();
-        var airportReplacements = await replacements.GetAsync(airports, ct).ConfigureAwait(false);
 
         var fetch = await datis.FetchAsync(ct).ConfigureAwait(false);
         Diag($"{(connectedOnly ? "refresh" : "initial fill")}: real-world D-ATIS fetch " +
@@ -243,7 +240,7 @@ public sealed class SyncEngine(
             var contractions = DatisFormatter.BuildContractions(
                 await client.GetContractionsAsync(s.Key, ct).ConfigureAwait(false));
             var text = DatisText.Compose(s.Key, fetch.Entries, now, options.RulesFor(s.Key.Icao),
-                airportReplacements.GetValueOrDefault(s.Key.Icao), removals?.GetValueOrDefault(s.Key), contractions);
+                removals?.GetValueOrDefault(s.Key), contractions);
 
             Diag($"{s.Key}: {(state.IsConnected ? "connected" : $"not connected ({state.NetworkConnectionStatus})")}, " +
                  $"real-world text {(text.IsAvailable ? $"available ({text.AirportConditions.Length}+{text.Notams.Length} chars)" : "not available")}, " +
