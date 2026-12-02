@@ -22,10 +22,10 @@ wait a minute.
 Whenever a refresh would change the runways or the approach types of a connected ATIS. This cannot be switched off:
 no setting applies a runway change without asking.
 
-**Settings**, in **Changes to a connected ATIS**, chooses only how you are told: the sound, the screen and corner of
-the strip, and how long **Later** hides it (see [How you are told](#how-you-are-told)).
+**Settings**, on the **Syncing** tab under **Runway changes**, chooses only how you are told: the sound, the screen
+and corner of the strip, and how long **Later** hides it (see [How you are told](#how-you-are-told)).
 
-![The General tab of the Settings window](images/settings-general.png)
+![The Syncing tab of the Settings window](images/settings-syncing.png)
 
 An airport is asked about as a whole. KMIA_A (arrival) and KMIA_D (departure) are two stations of one airport, and
 they are always synced together or not at all, so the answer covers every station of the airport. See
@@ -36,7 +36,7 @@ they are always synced together or not at all, so the answer covers every statio
 A change waiting for you never opens a window by itself.
 
 - **A small strip** appears in a corner of a screen (the bottom right of the main screen unless you choose another
-  screen or corner under **Settings**, in **Changes to a connected ATIS**; a screen that is no longer connected means
+  screen or corner under **Settings**, **Syncing**, **Runway changes**; a screen that is no longer connected means
   the main screen): `KPHX: Runways 26 → 8.`, with **Review** and
   **Later**. It stays on top but is never the active window, so nothing you type or press can answer it, and it has no
   Apply button: it only offers to open the review window.
@@ -50,10 +50,11 @@ A change waiting for you never opens a window by itself.
 
 - **Later** hides the strip for 3 minutes. If a change is still waiting then, it comes back. An airport that starts
   waiting in the meantime is counted when it comes back. You can change the time (1 to 30 minutes) under **Settings**,
-  in **Changes to a connected ATIS**, next to the screen and corner choices.
-- **A sound**, if you want one. Under **Settings**, in **Changes to a connected ATIS**, tick *Play a soft sound when a
-  change is waiting for my review*. It is off by default. It plays when the strip appears, and again if the strip comes
-  back after Later, but not for each change while the strip is already showing.
+  **Syncing**, **Runway changes**, next to the screen and corner choices.
+- **A sound**, if you want one. Under **Settings**, **Syncing**, **Runway changes**, tick *Play a notification sound
+  when a change is waiting for my review*. It is off by default, and plays once when you tick it. It plays when the
+  strip appears, and again if the strip comes back after Later, but not for each change while the strip is already
+  showing.
 - **The tray menu** has **Review waiting changes**, which opens the review window, for anyone who works without the
   mouse.
 - **In the app**, the airport reads **Needs review** in amber (its dot turns amber too, and so does the D-ATIS column
