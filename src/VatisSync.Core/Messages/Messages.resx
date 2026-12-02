@@ -893,11 +893,11 @@
   </data>
   <data name="settings.syncing" xml:space="preserve">
     <value>Syncing</value>
-    <comment>Settings window, General tab, section heading.</comment>
+    <comment>Settings window, the Syncing tab.</comment>
   </data>
   <data name="settings.refresh-every" xml:space="preserve">
     <value>Refresh every</value>
-    <comment>Settings window, General tab, before the minutes box.</comment>
+    <comment>Settings window, Syncing tab, before the minutes box.</comment>
   </data>
   <data name="settings.refresh-interval-in-minutes-name" xml:space="preserve">
     <value>Refresh interval in minutes</value>
@@ -905,55 +905,47 @@
   </data>
   <data name="settings.minutes" xml:space="preserve">
     <value>minutes</value>
-    <comment>Settings window, General tab, after a minutes box.</comment>
+    <comment>Settings window, Syncing tab, after a minutes box.</comment>
   </data>
   <data name="settings.open-vatis-for-me-if-it" xml:space="preserve">
     <value>Open vATIS for me if it is not running</value>
-    <comment>Settings window, General tab, check box.</comment>
+    <comment>Settings window, Syncing tab, check box.</comment>
   </data>
-  <data name="settings.changes-to-a-connected-atis" xml:space="preserve">
-    <value>Changes to a connected ATIS</value>
-    <comment>Settings window, General tab, section heading.</comment>
+  <data name="settings.runway-changes" xml:space="preserve">
+    <value>Runway changes</value>
+    <comment>Settings window, Syncing tab, section heading.</comment>
   </data>
   <data name="settings.when-a-refresh-would-change-the" xml:space="preserve">
-    <value>When a refresh would change the runways or approaches of an ATIS you are connected to, you see what would change and decide. You are not asked about anything else, and the first fill after you press Start never asks.</value>
-    <comment>Settings window, General tab, under Changes to a connected ATIS.</comment>
+    <value>Runway and approach changes to an ATIS you are connected to wait for your review, except on the first fill after Start. The review strip never takes the keyboard.</value>
+    <comment>Settings window, Syncing tab, under Runway changes.</comment>
   </data>
-  <data name="settings.play-a-soft-sound-when-a" xml:space="preserve">
-    <value>Play a soft sound when a change is waiting for my review</value>
-    <comment>Settings window, General tab, check box.</comment>
+  <data name="settings.play-a-notification-sound-when" xml:space="preserve">
+    <value>Play a notification sound when a change is waiting for my review</value>
+    <comment>Settings window, Syncing tab, check box.</comment>
   </data>
-  <data name="settings.show-the-review-strip-on" xml:space="preserve">
-    <value>Show the review strip on</value>
-    <comment>Settings window, General tab, before the screen picker: "Show the review strip on [screen] in the [corner] corner".</comment>
+  <data name="settings.review-strip-screen" xml:space="preserve">
+    <value>Review strip screen</value>
+    <comment>Settings window, Syncing tab, label before the screen the review strip shows on.</comment>
+  </data>
+  <data name="settings.review-strip-corner" xml:space="preserve">
+    <value>Review strip corner</value>
+    <comment>Settings window, Syncing tab, label before the corner of the screen the review strip shows in.</comment>
+  </data>
+  <data name="settings.remind-me-after-later" xml:space="preserve">
+    <value>Remind me after Later</value>
+    <comment>Settings window, Syncing tab, label before the minutes until the review strip comes back after the user clicks Later.</comment>
   </data>
   <data name="settings.screen-for-the-review-strip-name" xml:space="preserve">
     <value>Screen for the review strip</value>
     <comment>Settings window, screen reader name of the screen picker.</comment>
   </data>
-  <data name="settings.in-the" xml:space="preserve">
-    <value>in the</value>
-    <comment>Settings window, General tab, between the screen and corner pickers.</comment>
-  </data>
   <data name="settings.corner-of-the-screen-for-the-name" xml:space="preserve">
     <value>Corner of the screen for the review strip</value>
     <comment>Settings window, screen reader name of the corner picker.</comment>
   </data>
-  <data name="settings.corner" xml:space="preserve">
-    <value>corner</value>
-    <comment>Settings window, General tab, after the corner picker.</comment>
-  </data>
-  <data name="settings.if-i-click-later-remind-me" xml:space="preserve">
-    <value>If I click Later, remind me after</value>
-    <comment>Settings window, General tab, before the reminder minutes box.</comment>
-  </data>
   <data name="settings.minutes-before-the-review-strip-comes-name" xml:space="preserve">
     <value>Minutes before the review strip comes back after Later</value>
     <comment>Settings window, screen reader name of the reminder minutes box.</comment>
-  </data>
-  <data name="settings.a-small-strip-appears-there-and" xml:space="preserve">
-    <value>A small strip appears there and never takes the keyboard, so nothing you type can answer it. Click Review when you are ready. The sound is off by default.</value>
-    <comment>Settings window, General tab, under the review strip settings.</comment>
   </data>
   <data name="settings.appearance" xml:space="preserve">
     <value>Appearance</value>
@@ -979,13 +971,9 @@
     <value>Everything in the Log is always saved to a file, one per day, and kept for 14 days. The detailed record adds every message sent to and received from vATIS, and why each station was written or held. Open the folder with the button above the Log on the Overview.</value>
     <comment>Settings window, General tab, under Log files.</comment>
   </data>
-  <data name="settings.this-app" xml:space="preserve">
-    <value>This app</value>
-    <comment>Settings window, General tab, section heading.</comment>
-  </data>
   <data name="settings.start-syncing-as-soon-as-the" xml:space="preserve">
     <value>Start syncing as soon as the app opens</value>
-    <comment>Settings window, General tab, check box.</comment>
+    <comment>Settings window, Syncing tab, check box.</comment>
   </data>
   <data name="settings.start-the-app-when-windows-starts" xml:space="preserve">
     <value>Start the app when Windows starts</value>
@@ -1000,12 +988,12 @@
     <comment>Settings window, General tab, check box.</comment>
   </data>
   <data name="settings.connecting" xml:space="preserve">
-    <value>Connecting</value>
-    <comment>Settings window, the Connecting tab.</comment>
+    <value>Connections</value>
+    <comment>Settings window, the Connections tab.</comment>
   </data>
   <data name="settings.connect-at-most" xml:space="preserve">
     <value>Connect at most</value>
-    <comment>Settings window, Connecting tab, before the number box.</comment>
+    <comment>Settings window, Connections tab, before the number box.</comment>
   </data>
   <data name="settings.maximum-atis-connections-name" xml:space="preserve">
     <value>Maximum ATIS connections</value>
@@ -1013,15 +1001,15 @@
   </data>
   <data name="settings.stations-at-once" xml:space="preserve">
     <value>stations at once</value>
-    <comment>Settings window, Connecting tab, after the number box.</comment>
+    <comment>Settings window, Connections tab, after the number box.</comment>
   </data>
   <data name="settings.which-stations-to-connect-in-this" xml:space="preserve">
     <value>Which stations to connect, in this order: the airports listed below; otherwise your last CRC position; otherwise every D-ATIS station in your open vATIS profile.</value>
-    <comment>Settings window, Connecting tab, under the number box.</comment>
+    <comment>Settings window, Connections tab, under the number box.</comment>
   </data>
   <data name="settings.connect-only-these-airports-optional" xml:space="preserve">
     <value>Connect only these airports (optional)</value>
-    <comment>Settings window, Connecting tab, heading over the airport list.</comment>
+    <comment>Settings window, Connections tab, heading over the airport list.</comment>
   </data>
   <data name="settings.airport-code-to-connect-name" xml:space="preserve">
     <value>Airport code to connect</value>
@@ -1033,15 +1021,15 @@
   </data>
   <data name="settings.e-g-kphx" xml:space="preserve">
     <value>e.g. KPHX</value>
-    <comment>Settings window, Connecting tab, shown in the airport code box while it is empty.</comment>
+    <comment>Settings window, Connections tab, shown in the airport code box while it is empty.</comment>
   </data>
   <data name="settings.add" xml:space="preserve">
     <value>Add</value>
-    <comment>Settings window, Connecting tab, button that adds the typed airport.</comment>
+    <comment>Settings window, Connections tab, button that adds the typed airport.</comment>
   </data>
   <data name="settings.remove-selected" xml:space="preserve">
     <value>Remove selected</value>
-    <comment>Settings window, Connecting tab, button that removes the selected airport.</comment>
+    <comment>Settings window, Connections tab, button that removes the selected airport.</comment>
   </data>
   <data name="settings.airports-to-connect-name" xml:space="preserve">
     <value>Airports to connect</value>
@@ -1049,19 +1037,19 @@
   </data>
   <data name="settings.no-airports-listed-leave-it-empty" xml:space="preserve">
     <value>No airports listed. Leave it empty to use the options below.</value>
-    <comment>Settings window, Connecting tab, airport list while it is empty.</comment>
+    <comment>Settings window, Connections tab, airport list while it is empty.</comment>
   </data>
   <data name="settings.when-no-airports-are-listed" xml:space="preserve">
     <value>When no airports are listed</value>
-    <comment>Settings window, Connecting tab, section heading.</comment>
+    <comment>Settings window, Connections tab, section heading.</comment>
   </data>
   <data name="settings.follow-the-position-i-last-used" xml:space="preserve">
     <value>Follow the position I last used in CRC</value>
-    <comment>Settings window, Connecting tab, check box.</comment>
+    <comment>Settings window, Connections tab, check box.</comment>
   </data>
   <data name="settings.otherwise-connect-every-d-atis-station" xml:space="preserve">
     <value>Otherwise connect every D-ATIS station in my open vATIS profile (up to the limit)</value>
-    <comment>Settings window, Connecting tab, check box.</comment>
+    <comment>Settings window, Connections tab, check box.</comment>
   </data>
   <data name="settings.default-rules-for-all-airports" xml:space="preserve">
     <value>Default rules for all airports</value>

@@ -23,7 +23,7 @@ public sealed record AppSettings
     public bool ConnectProfileStations { get; init; } = true;
     public bool LaunchVatis { get; init; } = true;
 
-    /// <summary>A soft sound when a change starts waiting for the controller's review. Off by default: many will not want it.</summary>
+    /// <summary>A notification sound when a change starts waiting for the controller's review. Off by default: many will not want it.</summary>
     public bool ReviewSound { get; init; }
 
     public const int MinReminderMinutes = 1;

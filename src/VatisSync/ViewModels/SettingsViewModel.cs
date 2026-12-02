@@ -22,19 +22,21 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly ActivityLog? _activityLog;
     private readonly Func<bool> _startupEnabled;
     private readonly Func<bool, bool> _setStartup;
+    private readonly Action _playReviewSound;
     private AppSettings _saved;
 
     /// <param name="log">Where a problem the user should know about is written (the window's Log).</param>
     /// <param name="startupEnabled">Whether Windows starts the app at sign-in; the Run key in the registry by default.</param>
     /// <param name="setStartup">Turns that on or off; false if it could not be changed.</param>
     public SettingsViewModel(SettingsStore store, Action<string, LogKind> log, ActivityLog? activityLog = null,
-        Func<bool>? startupEnabled = null, Func<bool, bool>? setStartup = null)
+        Func<bool>? startupEnabled = null, Func<bool, bool>? setStartup = null, Action? playReviewSound = null)
     {
         _store = store;
         _log = log;
         _activityLog = activityLog;
         _startupEnabled = startupEnabled ?? StartupRegistration.IsEnabled;
         _setStartup = setStartup ?? StartupRegistration.Set;
+        _playReviewSound = playReviewSound ?? ReviewPrompt.PlaySound;
 
         // The registry is the truth for autostart: the user may have removed it in Task Manager.
         _saved = store.Load() with { StartWithWindows = _startupEnabled() };
@@ -72,7 +74,16 @@ public sealed partial class SettingsViewModel : ObservableObject
     public bool AutoConnectActivePosition { get => _saved.AutoConnectActivePosition; set => Set(AutoConnectActivePosition, value, s => s with { AutoConnectActivePosition = value }); }
     public bool ConnectProfileStations { get => _saved.ConnectProfileStations; set => Set(ConnectProfileStations, value, s => s with { ConnectProfileStations = value }); }
     public bool LaunchVatis { get => _saved.LaunchVatis; set => Set(LaunchVatis, value, s => s with { LaunchVatis = value }); }
-    public bool ReviewSound { get => _saved.ReviewSound; set => Set(ReviewSound, value, s => s with { ReviewSound = value }); }
+    public bool ReviewSound
+    {
+        get => _saved.ReviewSound;
+        set
+        {
+            var turnedOn = value && !ReviewSound;
+            Set(ReviewSound, value, s => s with { ReviewSound = value });
+            if (turnedOn) _playReviewSound(); // so the user hears what it will sound like
+        }
+    }
     public ScreenCorner ReviewCorner { get => _saved.ReviewCorner; set => Set(ReviewCorner, value, s => s with { ReviewCorner = value }); }
     public string ReviewScreen { get => _saved.ReviewScreen; set => Set(ReviewScreen, value, s => s with { ReviewScreen = value }); }
     public int ReviewReminderMinutes { get => _saved.ReviewReminderMinutes; set => Set(ReviewReminderMinutes, value, s => s with { ReviewReminderMinutes = value }); }

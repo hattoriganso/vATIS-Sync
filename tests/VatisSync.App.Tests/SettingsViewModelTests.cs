@@ -12,16 +12,29 @@ public sealed class SettingsViewModelTests : IDisposable
     // Start with Windows, as the registry would answer it: the tests never touch the real one.
     private bool _startup;
     private bool _startupCanChange = true;
+    private int _soundsPlayed;
 
     private string SettingsPath => Path.Combine(_dir, "settings.json");
 
     private SettingsViewModel Open() => new(new SettingsStore(SettingsPath), (m, k) => _log.Add((m, k)), activityLog: null,
         startupEnabled: () => _startup,
-        setStartup: value => { if (_startupCanChange) _startup = value; return _startupCanChange; });
+        setStartup: value => { if (_startupCanChange) _startup = value; return _startupCanChange; },
+        playReviewSound: () => _soundsPlayed++);
 
     public void Dispose()
     {
         try { Directory.Delete(_dir, recursive: true); } catch (IOException) { }
+    }
+
+    [Fact]
+    public void Ticking_the_review_sound_plays_it_once_and_unticking_plays_nothing()
+    {
+        var vm = Open();
+        vm.ReviewSound = true;
+        Assert.Equal(1, _soundsPlayed);
+        vm.ReviewSound = true; // no change, no sound
+        vm.ReviewSound = false;
+        Assert.Equal(1, _soundsPlayed);
     }
 
     [Fact]

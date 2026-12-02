@@ -1,3 +1,4 @@
+using System.IO;
 using System.Media;
 using System.Windows;
 using System.Windows.Threading;
@@ -7,7 +8,7 @@ namespace VatisSync.Services;
 
 /// <summary>
 /// How the controller is told that a runway change is waiting, and how they answer. A change never opens a window by
-/// itself: a small <see cref="ReviewStrip"/> appears in a corner (with a soft sound, if they asked for one), and the
+/// itself: a small <see cref="ReviewStrip"/> appears in a corner (with a notification sound, if they asked for one), and the
 /// comparison window opens only when they click Review. Later hides the strip for a few minutes; if something is still
 /// waiting it comes back. Must be created and used on the UI thread.
 /// </summary>
@@ -114,9 +115,34 @@ public sealed class ReviewPrompt
             _strip.ReviewClicked += ReviewNext;
             _strip.LaterClicked += Later;
             _strip.Show();
-            if (_playSound()) SystemSounds.Asterisk.Play();
+            if (_playSound()) PlaySound();
         }
         else _strip.DetailText = text;
+    }
+
+    /// <summary>
+    /// The sound played when the strip appears; the Settings window plays it too when the option is ticked. It plays the
+    /// Windows notification file itself, because a Windows sound scheme such as "No Sounds" silences SystemSounds, and the
+    /// user asked this app for a sound.
+    /// </summary>
+    private static SoundPlayer? _player;
+
+    public static void PlaySound()
+    {
+        var file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Media",
+            "Windows Notify System Generic.wav");
+        try
+        {
+            if (File.Exists(file))
+            {
+                // Kept in a field: SoundPlayer plays asynchronously, and a collected player can cut the sound short.
+                _player ??= new SoundPlayer(file);
+                _player.Play();
+                return;
+            }
+        }
+        catch (Exception e) when (e is InvalidOperationException or IOException or UnauthorizedAccessException) { }
+        SystemSounds.Asterisk.Play();
     }
 
     private void Later()

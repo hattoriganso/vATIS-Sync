@@ -27,60 +27,12 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="20,2,20,20">
                         <StackPanel Margin="0,16,0,0">
-                            <TextBlock Text="{t:Text settings.syncing}" Style="{StaticResource CardTitle}"/>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                <TextBlock Text="{t:Text settings.refresh-every}" VerticalAlignment="Center"/>
-                                <ComboBox Width="70" Margin="8,0" SelectedValuePath="Tag" SelectedValue="{Binding IntervalMinutes}"
-                                          AutomationProperties.Name="{t:Text settings.refresh-interval-in-minutes-name}">
-                                    <ComboBoxItem Content="1" Tag="1"/>
-                                    <ComboBoxItem Content="2" Tag="2"/>
-                                    <ComboBoxItem Content="5" Tag="5"/>
-                                    <ComboBoxItem Content="10" Tag="10"/>
-                                    <ComboBoxItem Content="15" Tag="15"/>
-                                    <ComboBoxItem Content="30" Tag="30"/>
-                                </ComboBox>
-                                <TextBlock Text="{t:Text settings.minutes}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                            <CheckBox IsChecked="{Binding LaunchVatis}" Margin="0,4"
-                                      Content="{t:Text settings.open-vatis-for-me-if-it}"/>
-                        </StackPanel>
-
-                        <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BorderSubtle}" Margin="0,18,0,0"/>
-                        <StackPanel Margin="0,16,0,0">
-                            <TextBlock Text="{t:Text settings.changes-to-a-connected-atis}" Style="{StaticResource CardTitle}"/>
-                            <TextBlock Style="{StaticResource Hint}"
-                                       Text="{t:Text settings.when-a-refresh-would-change-the}"/>
-                            <CheckBox IsChecked="{Binding ReviewSound}" Margin="0,10,0,0"
-                                      Content="{t:Text settings.play-a-soft-sound-when-a}"/>
-                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                <TextBlock Text="{t:Text settings.show-the-review-strip-on}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <ComboBox ItemsSource="{Binding ScreenChoices, Mode=OneTime}" DisplayMemberPath="Label"
-                                          SelectedValuePath="Value" SelectedValue="{Binding ReviewScreen}" MinWidth="200"
-                                          AutomationProperties.Name="{t:Text settings.screen-for-the-review-strip-name}"/>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                <TextBlock Text="{t:Text settings.in-the}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <ComboBox ItemsSource="{x:Static vm:SettingsViewModel.CornerChoices}" DisplayMemberPath="Label"
-                                          SelectedValuePath="Value" SelectedValue="{Binding ReviewCorner}" MinWidth="130"
-                                          AutomationProperties.Name="{t:Text settings.corner-of-the-screen-for-the-name}"/>
-                                <TextBlock Text="{t:Text settings.corner}" VerticalAlignment="Center" Margin="8,0,0,0"/>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                <TextBlock Text="{t:Text settings.if-i-click-later-remind-me}" VerticalAlignment="Center"/>
-                                <ComboBox Width="70" Margin="8,0" SelectedValuePath="Tag" SelectedValue="{Binding ReviewReminderMinutes}"
-                                          AutomationProperties.Name="{t:Text settings.minutes-before-the-review-strip-comes-name}">
-                                    <ComboBoxItem Content="1" Tag="1"/>
-                                    <ComboBoxItem Content="2" Tag="2"/>
-                                    <ComboBoxItem Content="3" Tag="3"/>
-                                    <ComboBoxItem Content="5" Tag="5"/>
-                                    <ComboBoxItem Content="10" Tag="10"/>
-                                    <ComboBoxItem Content="15" Tag="15"/>
-                                    <ComboBoxItem Content="30" Tag="30"/>
-                                </ComboBox>
-                                <TextBlock Text="{t:Text settings.minutes}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                            <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
-                                       Text="{t:Text settings.a-small-strip-appears-there-and}"/>
+                            <CheckBox IsChecked="{Binding StartWithWindows}" Margin="0,4"
+                                      Content="{t:Text settings.start-the-app-when-windows-starts}"/>
+                            <CheckBox IsChecked="{Binding StartMinimized}" Margin="0,4"
+                                      Content="{t:Text settings.start-minimized-to-the-tray}"/>
+                            <CheckBox IsChecked="{Binding CloseToTray}" Margin="0,4"
+                                      Content="{t:Text settings.keep-running-in-the-tray-when}"/>
                         </StackPanel>
 
                         <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BorderSubtle}" Margin="0,18,0,0"/>
@@ -101,28 +53,84 @@
                             <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0"
                                        Text="{t:Text settings.everything-in-the-log-is-always}"/>
                         </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- SYNCING: how often it refreshes, and how runway changes are brought to you -->
+            <TabItem Header="{t:Text settings.syncing}" Padding="16,6">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="20,2,20,20">
+                        <StackPanel Margin="0,16,0,0">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <TextBlock Text="{t:Text settings.refresh-every}" VerticalAlignment="Center"/>
+                                <ComboBox Width="70" Margin="8,0" SelectedValuePath="Tag" SelectedValue="{Binding IntervalMinutes}"
+                                          AutomationProperties.Name="{t:Text settings.refresh-interval-in-minutes-name}">
+                                    <ComboBoxItem Content="1" Tag="1"/>
+                                    <ComboBoxItem Content="2" Tag="2"/>
+                                    <ComboBoxItem Content="5" Tag="5"/>
+                                    <ComboBoxItem Content="10" Tag="10"/>
+                                    <ComboBoxItem Content="15" Tag="15"/>
+                                    <ComboBoxItem Content="30" Tag="30"/>
+                                </ComboBox>
+                                <TextBlock Text="{t:Text settings.minutes}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <CheckBox IsChecked="{Binding LaunchVatis}" Margin="0,4"
+                                      Content="{t:Text settings.open-vatis-for-me-if-it}"/>
+                            <CheckBox IsChecked="{Binding StartSyncOnLaunch}" Margin="0,4"
+                                      Content="{t:Text settings.start-syncing-as-soon-as-the}"/>
+                        </StackPanel>
 
                         <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BorderSubtle}" Margin="0,18,0,0"/>
                         <StackPanel Margin="0,16,0,0">
-                            <TextBlock Text="{t:Text settings.this-app}" Style="{StaticResource CardTitle}"/>
-                            <CheckBox IsChecked="{Binding StartSyncOnLaunch}" Margin="0,4"
-                                      Content="{t:Text settings.start-syncing-as-soon-as-the}"/>
-                            <CheckBox IsChecked="{Binding StartWithWindows}" Margin="0,4"
-                                      Content="{t:Text settings.start-the-app-when-windows-starts}"/>
-                            <CheckBox IsChecked="{Binding StartMinimized}" Margin="0,4"
-                                      Content="{t:Text settings.start-minimized-to-the-tray}"/>
-                            <CheckBox IsChecked="{Binding CloseToTray}" Margin="0,4"
-                                      Content="{t:Text settings.keep-running-in-the-tray-when}"/>
+                            <TextBlock Text="{t:Text settings.runway-changes}" Style="{StaticResource CardTitle}"/>
+                            <TextBlock Style="{StaticResource Hint}"
+                                       Text="{t:Text settings.when-a-refresh-would-change-the}"/>
+                            <!-- One row per setting: a short label, then its control, lined up like the rest of the window -->
+                            <Grid Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="{t:Text settings.review-strip-screen}" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                                <ComboBox Grid.Column="1" ItemsSource="{Binding ScreenChoices, Mode=OneTime}" DisplayMemberPath="Label"
+                                          SelectedValuePath="Value" SelectedValue="{Binding ReviewScreen}" Width="200" HorizontalAlignment="Left"
+                                          AutomationProperties.Name="{t:Text settings.screen-for-the-review-strip-name}"/>
+                                <TextBlock Grid.Row="1" Text="{t:Text settings.review-strip-corner}" VerticalAlignment="Center" Margin="0,8,16,0"/>
+                                <ComboBox Grid.Row="1" Grid.Column="1" Margin="0,8,0,0" ItemsSource="{x:Static vm:SettingsViewModel.CornerChoices}" DisplayMemberPath="Label"
+                                          SelectedValuePath="Value" SelectedValue="{Binding ReviewCorner}" Width="200" HorizontalAlignment="Left"
+                                          AutomationProperties.Name="{t:Text settings.corner-of-the-screen-for-the-name}"/>
+                                <TextBlock Grid.Row="2" Text="{t:Text settings.remind-me-after-later}" VerticalAlignment="Center" Margin="0,8,16,0"/>
+                                <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,8,0,0">
+                                    <ComboBox Width="70" SelectedValuePath="Tag" SelectedValue="{Binding ReviewReminderMinutes}"
+                                              AutomationProperties.Name="{t:Text settings.minutes-before-the-review-strip-comes-name}">
+                                        <ComboBoxItem Content="1" Tag="1"/>
+                                        <ComboBoxItem Content="2" Tag="2"/>
+                                        <ComboBoxItem Content="3" Tag="3"/>
+                                        <ComboBoxItem Content="5" Tag="5"/>
+                                        <ComboBoxItem Content="10" Tag="10"/>
+                                        <ComboBoxItem Content="15" Tag="15"/>
+                                        <ComboBoxItem Content="30" Tag="30"/>
+                                    </ComboBox>
+                                    <TextBlock Text="{t:Text settings.minutes}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Grid>
+                            <CheckBox IsChecked="{Binding ReviewSound}" Margin="0,10,0,0"
+                                      Content="{t:Text settings.play-a-notification-sound-when}"/>
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
 
-            <!-- CONNECTING -->
+            <!-- CONNECTIONS -->
             <TabItem Header="{t:Text settings.connecting}" Padding="16,6">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="20,16,20,20">
-                        <TextBlock Text="{t:Text settings.connecting}" Style="{StaticResource CardTitle}"/>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                             <TextBlock Text="{t:Text settings.connect-at-most}" VerticalAlignment="Center"/>
                             <ComboBox Width="70" Margin="8,0" SelectedValuePath="Tag" SelectedValue="{Binding MaxConnections}"
