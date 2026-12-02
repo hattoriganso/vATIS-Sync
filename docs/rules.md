@@ -42,7 +42,7 @@ switched off. The switches for all airports are in the Settings
 window (the gear icon), under *Default rules for all airports*. An airport can have its own set instead, on the
 **Settings** tab of its page. See [Settings for one airport](airports.md#settings-for-one-airport).
 
-![The Rules tab of the Settings window: default rules and default frequencies](images/settings-rules.png)
+![The Rules tab of the Settings window: default rules](images/settings-rules.png)
 
 ### What counts as a sentence
 
@@ -170,18 +170,23 @@ what gets removed.
 ## Frequencies
 
 Real ATIS often tells pilots to contact a position on a frequency, and on VATSIM that controller may not be online.
-Each position gets a mode. The defaults for all airports are in the Settings window (the gear icon), under *Default
-frequencies for all airports*; an airport can have its own on the **Settings** tab of its page
-(see [Airports](airports.md#settings-for-one-airport)):
+There are no defaults for all airports: every airport has its own frequencies. Each airport lists them in its
+settings file (see [The Airports folder](airports.md#the-airports-folder)), and each position gets a choice on the
+**Settings** tab of its page (see [Airports](airports.md#settings-for-one-airport)):
 
 - **Keep as is** (default): keep the real-world text.
 - **Remove**: remove the instruction.
-- **Replace with**: replace the frequency with one you type (for example `121.900`). Until a valid frequency is typed
-  the real text is kept.
+- **Replace with** one of the airport's listed frequencies, for example `Replace with Ground South, 121.800 (SFO_S_GND)`.
+  An airport that lists none offers only the first two.
 
-Replacement frequencies are always chosen by you. They are never guessed or looked up.
+Replacement frequencies are always chosen by you. They are never guessed or looked up. The name and VATSIM login of a
+listed frequency only label it in the list.
 
-![An airport's own frequency settings, with one position set to Replace with](images/airport-settings.png)
+If a position is set to a frequency the file no longer lists, it shows `(not in this airport's list)`, the real text is
+kept, and the airport's **Summary** tab says why. A listed frequency that is not valid is not offered, and the Summary
+says so too.
+
+![An airport's own frequency settings, with positions set to its listed frequencies](images/airport-settings.png)
 
 Positions: clearance delivery, ground, tower, departure, approach, ramp, metering, helicopter control, and
 *Other* for a frequency whose position the text does not name (KMIA's `RWY 9 FREQ 123.9`).

@@ -104,12 +104,13 @@ The rules and frequency settings for this airport. See the next section.
 Two kinds of settings can differ from airport to airport: which [built-in rules](rules.md#built-in-rules) are on, and how
 each position's [frequencies](rules.md#frequencies) are handled.
 
-- **Defaults.** The gear icon opens the Settings window. At the bottom, **Default rules for all airports** and **Default
-  frequencies for all airports** apply to every airport that has not chosen otherwise.
-- **Customizing.** On an airport's Settings tab, each of the two sections has **Use the default settings**. Untick it to
-  give that airport its own copy, which starts from the defaults as they are at that moment. The two sections are
-  independent: an airport can use its own frequencies and the default rules.
-- **Following the defaults again.** Tick the box. If both sections follow the defaults, the airport has no settings file.
+- **Rules.** The gear icon opens the Settings window. On its Rules tab, **Default rules for all airports** apply to every
+  airport that has not chosen otherwise. On an airport's Settings tab, untick **Use the default settings** to give that
+  airport its own copy, which starts from the defaults as they are at that moment. Tick it to follow the defaults again.
+- **Frequencies.** There are no defaults: each airport lists its own frequencies in its file, by hand (see
+  [The Airports folder](#the-airports-folder)). **Open this airport's file** opens it, creating it with an example
+  first if the airport has none. The list is read again when you save the file. Each position then offers **Keep as is**,
+  **Remove**, or one of the listed frequencies.
 - Settings are saved as soon as you change them. While the sync is running, changes apply the next time you press Start.
 
 ![The Settings tab of KMIA: the default rules, and its own frequencies](images/airport-settings.png)
@@ -122,17 +123,19 @@ Each airport's own settings are saved in a file of their own:
 %APPDATA%\VatisSync\Airports\KSFO.toml
 ```
 
-- The file is written the moment you change that airport's settings, and read when the airport appears in your profile.
+- The file is written the moment you change that airport's settings, and read when the airport appears in your profile
+  and whenever the file changes.
 - It is kept whether or not the airport is in the profile that is open, so settings survive between sessions even while
   the airport is not loaded. The sync uses every file in the folder, listed or not.
-- An airport that follows the defaults in both sections has no file; one that goes back to the defaults loses its file.
+- An airport that follows the default rules and lists no frequencies has no file; one that goes back to that loses its
+  file.
 - The format is [TOML](https://toml.io), so the file can have comments. The app puts short explanations at the top of
   every file it writes:
 
 ```toml
 # vATIS-Sync settings for KSFO only.
-# The app writes this file whenever you change this airport's settings. You can edit it while the app is
-# closed. Comments you add are not kept the next time the app saves it.
+# The app writes this file whenever you change this airport's settings. You can edit it by hand; the app
+# reads it again when it changes. Comments you add are not kept the next time the app saves it.
 
 # true: this airport follows the default rules chosen in Settings. false: it uses the list below.
 use-default-rules = false
@@ -140,23 +143,49 @@ use-default-rules = false
 # Rule names: flight-service-pointers, drone-laser-reports, tfr-notam-pointers
 disabled-rules = ["drone-laser-reports"]
 
-# true: this airport follows the default frequency settings chosen in Settings. false: it uses the table below.
-use-default-frequencies = false
-# One line per position. mode is "Remove" or "Override"; frequency is only used with "Override".
+# This airport's frequencies, one [[frequency]] block each. They are offered on the airport's Settings tab.
+# frequency is required, such as "121.800". name and login (the VATSIM login) are optional and only label it.
+[[frequency]]
+frequency = "118.200"
+name = "Clearance Delivery"
+login = "SFO_DEL"
+
+[[frequency]]
+frequency = "121.800"
+name = "Ground"
+login = "SFO_GND"
+
+[[frequency]]
+frequency = "120.500"
+name = "Local South"
+login = "SFO_S_TWR"
+
+[[frequency]]
+frequency = "120.950"
+name = "Local North"
+login = "SFO_N_TWR"
+
+# What to do with each position: mode is "Remove" or "Replace". With "Replace", frequency is one listed above.
 # Positions left out keep the real-world text. Positions: ClearanceDelivery, Ground, Tower, Departure, Approach, Ramp, Metering, Helicopter, Other
-[frequencies]
-Ground = { mode = "Override", frequency = "121.9" }
-Tower = { mode = "Remove" }
+[positions]
+ClearanceDelivery = { mode = "Replace", frequency = "118.200" }
+Ground = { mode = "Replace", frequency = "121.800" }
+Tower = { mode = "Replace", frequency = "120.500" }
+Ramp = { mode = "Remove" }
 ```
 
 Editing by hand:
 
-- Do it while the app is closed. The app rewrites the file whenever you change that airport, and a comment you add is
-  not kept when it does.
-- Keys that are missing mean "follow the defaults". Keys the app does not know are ignored, and so are positions or modes
-  it does not recognize.
+- The app reads the file again when you save it, and rewrites it whenever you change that airport on its page. A comment
+  you add is not kept when it does.
+- Keys that are missing mean "follow the default rules" and "keep the real-world text". Keys the app does not know are
+  ignored, and so are positions or modes it does not recognize, and `[[frequency]]` blocks without a frequency.
+- A `Replace` must name a frequency from the list, written the same way (`121.800`, not `121.8`). Otherwise the real
+  text is kept and the airport's Summary tab says why.
+- Settings written by older versions (`use-default-frequencies` and `[frequencies]`) are ignored.
 - A frequency must be an 8.33 kHz channel between 118.000 and 136.990, written like `121.900` or `121.905`. Trailing
   zeros are optional, so `125.5` is 125.500, and two decimals may stand for a 25 kHz channel, so `121.72` is 121.725.
-  An invalid one is treated as if the position were set to keep the real text.
+  An invalid one is kept in the file but not offered, and the airport's Summary tab says why.
 - If a file cannot be read (it is not valid TOML), the app sets it aside as `KSFO.toml.broken`, warns you, and uses the
-  default settings for that airport. What you wrote is not overwritten.
+  default settings for that airport. What you wrote is not overwritten. A file that cannot be read after you save it
+  while the app is running stays where it is with a warning, and the page keeps its last settings until you fix it.
