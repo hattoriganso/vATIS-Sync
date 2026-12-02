@@ -5,7 +5,6 @@ or a drone sighting. Rules remove or rewrite that text before it reaches vATIS.
 
 - [How text is processed](#how-text-is-processed)
 - [Built-in rules](#built-in-rules)
-- [Airport rules](#airport-rules)
 - [Deletion rules](#deletion-rules)
 - [Frequencies](#frequencies)
 - [Changing or adding built-in rules](#changing-or-adding-built-in-rules)
@@ -18,7 +17,7 @@ For each station, in this order:
 2. The tail `...ADVS YOU HAVE INFO x` is dropped.
 3. The NOTAM heading is normalized to `NOTAMS...`. The forms `NOTICE TO AIRMEN`, `NOTICES TO AIRMEN` and
    `NOTICE TO AIR MISSIONS` (with or without a period) all become the same marker.
-4. **Built-in rules** run, then **airport rules**, then **deletion rules** (below).
+4. **Built-in rules** run, then **deletion rules** (below).
 5. **Frequencies** are handled, position by position (below).
 6. Whitespace and punctuation are tidied, and your vATIS contractions are substituted.
 7. The text is split at the first `NOTAMS... `. Everything before it goes into *Airport Conditions* and everything
@@ -39,10 +38,10 @@ Built-in rules apply to every airport. They are defined in
 more patterns; the name and description shown in Settings are in
 [`Messages.resx`](../src/VatisSync.Core/Messages/Messages.resx) with the rest of the app's text. Each one can be
 switched off. The switches for all airports are in the Settings
-window (the gear icon), under *Default rules for all airports*. An airport can have its own set instead, on the
+window (the gear icon), under *Global rules*. An airport can have its own local rules instead, on the
 **Settings** tab of its page. See [Settings for one airport](airports.md#settings-for-one-airport).
 
-![The Rules tab of the Settings window: default rules](images/settings-rules.png)
+![The Rules tab of the Settings window: global rules](images/settings-rules.png)
 
 ### What counts as a sentence
 
@@ -124,41 +123,6 @@ Removed in the test capture (2 sentences):
 | KFLL | TFR IN EFFECT FOR THE SOUTH FLORIDA AREA. |
 
 Limits: only the exact phrase `TFR IN EFFECT` is matched. Other TFR wording is left alone.
-
-## Airport rules
-
-Not to be confused with an airport's own *settings* (which built-in rules and frequency modes it uses, kept in the
-[Airports folder](airports.md#the-airports-folder)). This section is about your own text replacements for a single
-airport, which live in a [TOML](https://toml.io) file, the same format as the Airports folder:
-
-```
-%APPDATA%\VatisSync\replacements.toml
-```
-
-**Open my rules file** in Settings creates it the first time, with a short explanation and an example to uncomment.
-
-```toml
-# Rules for San Francisco
-[KSFO]
-'CLSD' = 'CLOSED'
-'CTC GC FOR PUSH' = ''
-'(?<!TWY )\bB CLSD\b' = ''   # single quotes: the pattern is taken exactly as written
-```
-
-- One table per airport (`[KSFO]`), one rule per line. On the left a regular expression, on the right what to put in
-  its place. An empty value removes the match.
-- Rules run in the order written.
-- Write patterns in single quotes: a backslash then needs no escaping, so `\b` is written `\b`. A pattern that
-  itself contains a single quote goes in double quotes instead, where each backslash is doubled (`"\\b"`).
-- In a replacement, `\1` refers to the first capture group. `%r` is removed, for compatibility with old rule files.
-- Lines starting with `#` are comments. A pattern written twice keeps the last replacement.
-- The file is re-read when it changes, so no restart is needed. If it is invalid, the last good copy is kept and a
-  warning names the file.
-- A pattern that does not compile is skipped, and one that takes more than a second is abandoned.
-- The `{S}` shortcut is **not** available here. Write the full pattern.
-
-Tip: match the text as it looks after step 3 above, in capitals, and remember the trailing punctuation is handled
-for you.
 
 ## Deletion rules
 

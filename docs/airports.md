@@ -104,16 +104,16 @@ The rules and frequency settings for this airport. See the next section.
 Two kinds of settings can differ from airport to airport: which [built-in rules](rules.md#built-in-rules) are on, and how
 each position's [frequencies](rules.md#frequencies) are handled.
 
-- **Rules.** The gear icon opens the Settings window. On its Rules tab, **Default rules for all airports** apply to every
-  airport that has not chosen otherwise. On an airport's Settings tab, untick **Use the default settings** to give that
-  airport its own copy, which starts from the defaults as they are at that moment. Tick it to follow the defaults again.
+- **Rules.** The gear icon opens the Settings window. On its Rules tab, the **Global rules** apply to every airport
+  that has no local rules. On an airport's Settings tab, untick **Use the global rules** to give that airport local
+  rules, which start as a copy of the global rules as they are at that moment. Tick it to use the global rules again.
 - **Frequencies.** There are no defaults: each airport lists its own frequencies in its file, by hand (see
   [The Airports folder](#the-airports-folder)). **Open this airport's file** opens it, creating it with an example
   first if the airport has none. The list is read again when you save the file. Each position then offers **Keep as is**,
   **Remove**, or one of the listed frequencies.
 - Settings are saved as soon as you change them. While the sync is running, changes apply the next time you press Start.
 
-![The Settings tab of KMIA: the default rules, and its own frequencies](images/airport-settings.png)
+![The Settings tab of KMIA: the global rules, and its own frequencies](images/airport-settings.png)
 
 ## The Airports folder
 
@@ -123,11 +123,13 @@ Each airport's own settings are saved in a file of their own:
 %APPDATA%\VatisSync\Airports\KSFO.toml
 ```
 
+**Open the airports folder**, on the Rules tab of the Settings window, opens this folder in Explorer.
+
 - The file is written the moment you change that airport's settings, and read when the airport appears in your profile
   and whenever the file changes.
 - It is kept whether or not the airport is in the profile that is open, so settings survive between sessions even while
   the airport is not loaded. The sync uses every file in the folder, listed or not.
-- An airport that follows the default rules and lists no frequencies has no file; one that goes back to that loses its
+- An airport that uses the global rules and lists no frequencies has no file; one that goes back to that loses its
   file.
 - The format is [TOML](https://toml.io), so the file can have comments. The app puts short explanations at the top of
   every file it writes:
@@ -137,9 +139,9 @@ Each airport's own settings are saved in a file of their own:
 # The app writes this file whenever you change this airport's settings. You can edit it by hand; the app
 # reads it again when it changes. Comments you add are not kept the next time the app saves it.
 
-# true: this airport follows the default rules chosen in Settings. false: it uses the list below.
-use-default-rules = false
-# Built-in rules switched OFF for this airport (only used when use-default-rules is false).
+# true: this airport uses the global rules chosen in Settings. false: it uses its own local rules below.
+use-global-rules = false
+# Built-in rules switched OFF for this airport (only used when use-global-rules is false).
 # Rule names: flight-service-pointers, drone-laser-reports, tfr-notam-pointers
 disabled-rules = ["drone-laser-reports"]
 
@@ -178,11 +180,12 @@ Editing by hand:
 
 - The app reads the file again when you save it, and rewrites it whenever you change that airport on its page. A comment
   you add is not kept when it does.
-- Keys that are missing mean "follow the default rules" and "keep the real-world text". Keys the app does not know are
+- Keys that are missing mean "use the global rules" and "keep the real-world text". Keys the app does not know are
   ignored, and so are positions or modes it does not recognize, and `[[frequency]]` blocks without a frequency.
 - A `Replace` must name a frequency from the list, written the same way (`121.800`, not `121.8`). Otherwise the real
   text is kept and the airport's Summary tab says why.
-- Settings written by older versions (`use-default-frequencies` and `[frequencies]`) are ignored.
+- Settings written by older versions (`use-default-frequencies` and `[frequencies]`) are ignored. Their
+  `use-default-rules` is still read as `use-global-rules`, and is written under the new name the next time the app saves.
 - A frequency must be an 8.33 kHz channel between 118.000 and 136.990, written like `121.900` or `121.905`. Trailing
   zeros are optional, so `125.5` is 125.500, and two decimals may stand for a 25 kHz channel, so `121.72` is 121.725.
   An invalid one is kept in the file but not offered, and the airport's Summary tab says why.
