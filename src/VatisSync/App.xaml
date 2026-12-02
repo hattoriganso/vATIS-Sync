@@ -534,12 +534,46 @@
                     <TextBlock Text="{Binding Example}" Style="{StaticResource Hint}" FontSize="12"/>
                 </StackPanel>
                 <ComboBox Grid.Column="1" VerticalAlignment="Top" AutomationProperties.Name="{Binding Name}"
-                          ItemsSource="{Binding Choices}" DisplayMemberPath="Label"
-                          SelectedItem="{Binding Selected}">
+                          ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected}">
+                    <!-- In the open list the frequencies sit under the "Replace with" heading, so they show only the
+                         frequency and its name; the closed dropdown (no ComboBoxItem around it) shows the full text. -->
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock x:Name="Text" Text="{Binding ShownInList}"/>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=ComboBoxItem}}" Value="{x:Null}">
+                                    <Setter TargetName="Text" Property="Text" Value="{Binding Label}"/>
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
                     <!-- A frequency the airport's file no longer lists stays visible but cannot be picked again -->
                     <ComboBox.ItemContainerStyle>
                         <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
                             <Setter Property="IsEnabled" Value="{Binding Selectable}"/>
+                            <Setter Property="AutomationProperties.Name" Value="{Binding Label}"/>
+                            <Style.Triggers>
+                                <!-- The heading: a line, then "Replace with", never picked or focused -->
+                                <DataTrigger Binding="{Binding IsHeading}" Value="True">
+                                    <Setter Property="Focusable" Value="False"/>
+                                    <Setter Property="IsHitTestVisible" Value="False"/>
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ComboBoxItem">
+                                                <StackPanel Margin="0,4,0,2">
+                                                    <Border Height="1" Margin="6,0,6,6" Background="{DynamicResource BorderSubtle}"/>
+                                                    <TextBlock Text="{Binding Label}" Margin="8,0" FontSize="12" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource TextSecondary}"/>
+                                                </StackPanel>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </DataTrigger>
+                                <!-- Entries under the heading are indented a little to read as its group -->
+                                <DataTrigger Binding="{Binding Mode}" Value="Override">
+                                    <Setter Property="Padding" Value="16,1,4,1"/>
+                                </DataTrigger>
+                            </Style.Triggers>
                         </Style>
                     </ComboBox.ItemContainerStyle>
                 </ComboBox>

@@ -540,20 +540,32 @@
     <comment>Frequency settings, for each position: remove the instruction.</comment>
   </data>
   <data name="choice.frequency-replace" xml:space="preserve">
-    <value>Replace with {frequency}</value>
-    <comment>Frequency settings, for each position: put in one of the airport's listed frequencies, which has no name or login.</comment>
-  </data>
-  <data name="choice.frequency-replace-labeled" xml:space="preserve">
-    <value>Replace with {frequency}, {label}</value>
-    <comment>Frequency settings, for each position: put in one of the airport's listed frequencies. {label} is its name, its login, or frequency.name-and-login.</comment>
+    <value>Replace with {entry}</value>
+    <comment>Frequency settings, the closed dropdown: a position set to one of the airport's listed frequencies. {entry} is choice.frequency-listed, -listed-named, -listed-login, or the bare frequency.</comment>
   </data>
   <data name="choice.frequency-not-listed" xml:space="preserve">
     <value>Replace with {frequency} (not in this airport's list)</value>
     <comment>Frequency settings: a position set to a frequency the airport's file no longer lists. It can't be chosen again.</comment>
   </data>
-  <data name="frequency.name-and-login" xml:space="preserve">
-    <value>{name} ({login})</value>
-    <comment>In choice.frequency-replace-labeled, for a listed frequency with a name and a VATSIM login, such as "Ground South (SFO_S_GND)".</comment>
+  <data name="choice.frequency-replace-heading" xml:space="preserve">
+    <value>Replace with</value>
+    <comment>Frequency settings, inside the open dropdown: the heading above the airport's listed frequencies. It can't be chosen.</comment>
+  </data>
+  <data name="choice.frequency-listed" xml:space="preserve">
+    <value>{name}, {frequency} ({login})</value>
+    <comment>Frequency settings, inside the open dropdown under choice.frequency-replace-heading: a listed frequency with a name and a VATSIM login, such as \"Ground South, 121.800 (SFO_S_GND)\".</comment>
+  </data>
+  <data name="choice.frequency-listed-named" xml:space="preserve">
+    <value>{name}, {frequency}</value>
+    <comment>Like choice.frequency-listed, for a listed frequency with a name but no login.</comment>
+  </data>
+  <data name="choice.frequency-listed-login" xml:space="preserve">
+    <value>{frequency} ({login})</value>
+    <comment>Like choice.frequency-listed, for a listed frequency with a login but no name.</comment>
+  </data>
+  <data name="choice.frequency-not-listed-short" xml:space="preserve">
+    <value>{frequency} (not in this airport's list)</value>
+    <comment>Frequency settings, inside the open dropdown under choice.frequency-replace-heading: the short form of choice.frequency-not-listed.</comment>
   </data>
   <data name="position.clearance-delivery" xml:space="preserve">
     <value>Clearance delivery</value>

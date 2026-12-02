@@ -19,9 +19,14 @@ public sealed partial class RuleToggle(string id, string name, string descriptio
 /// <summary>
 /// One entry of a position's dropdown: keep, remove, or replace with one of the airport's listed frequencies. A saved
 /// frequency the list no longer has is shown but cannot be picked again (<see cref="Selectable"/> is false).
+/// The listed frequencies sit under a "Replace with" heading (<see cref="IsHeading"/>), so inside the open list they show
+/// <see cref="ListLabel"/> ("121.800, Ground South"); the closed dropdown and screen readers get the full <see cref="Label"/>.
 /// </summary>
-public sealed record FrequencyChoice(FrequencyMode Mode, string? Frequency, string Label, bool Selectable = true)
+public sealed record FrequencyChoice(FrequencyMode Mode, string? Frequency, string Label, bool Selectable = true,
+    string? ListLabel = null, bool IsHeading = false)
 {
+    public string ShownInList => ListLabel ?? Label;
+
     public FrequencySetting ToSetting() => new(Mode, Mode == FrequencyMode.Override ? Frequency : null);
 
     public override string ToString() => Label;
@@ -40,22 +45,26 @@ public sealed partial class FrequencyRoleSetting : ObservableObject
         Example = example;
         _changed = changed;
 
-        Choices = [FrequencySetEditor.Keep, FrequencySetEditor.Remove, .. listed];
+        var replaceWith = new List<FrequencyChoice>(listed);
         _selected = setting?.Mode switch
         {
             FrequencyMode.Remove => FrequencySetEditor.Remove,
             FrequencyMode.Override => listed.FirstOrDefault(c => c.Frequency == setting.Frequency?.Trim())
-                                      ?? Unlisted(setting.Frequency),
+                                      ?? Unlisted(setting.Frequency, replaceWith),
             _ => FrequencySetEditor.Keep,
         };
+        Choices = [FrequencySetEditor.Keep, FrequencySetEditor.Remove];
+        if (replaceWith.Count > 0) Choices.AddRange([FrequencySetEditor.ReplaceHeading, .. replaceWith]);
     }
 
     // Kept on screen so a frequency removed from the file is not silently forgotten; the Summary explains it.
-    private FrequencyChoice Unlisted(string? frequency)
+    private static FrequencyChoice Unlisted(string? frequency, List<FrequencyChoice> replaceWith)
     {
-        var choice = new FrequencyChoice(FrequencyMode.Override, frequency?.Trim() ?? "",
-            Messages.Get(Msg.ChoiceFrequencyNotListed, new { frequency = frequency?.Trim() ?? "" }), Selectable: false);
-        Choices.Add(choice);
+        var f = frequency?.Trim() ?? "";
+        var choice = new FrequencyChoice(FrequencyMode.Override, f,
+            Messages.Get(Msg.ChoiceFrequencyNotListed, new { frequency = f }), Selectable: false,
+            ListLabel: Messages.Get(Msg.ChoiceFrequencyNotListedShort, new { frequency = f }));
+        replaceWith.Add(choice);
         return choice;
     }
 
@@ -104,6 +113,10 @@ public sealed class FrequencySetEditor
     public static FrequencyChoice Keep { get; } = new(FrequencyMode.Off, null, Messages.Get(Msg.ChoiceFrequencyKeep));
     public static FrequencyChoice Remove { get; } = new(FrequencyMode.Remove, null, Messages.Get(Msg.ChoiceFrequencyRemove));
 
+    /// <summary>The "Replace with" heading above the listed frequencies; never selectable.</summary>
+    public static FrequencyChoice ReplaceHeading { get; } =
+        new(FrequencyMode.Off, null, Messages.Get(Msg.ChoiceFrequencyReplaceHeading), Selectable: false, IsHeading: true);
+
     private static readonly (FrequencyRole Role, string Name, string Example)[] Roles =
     [
         // The examples are real D-ATIS wording, so they stay as written.
@@ -135,7 +148,8 @@ public sealed class FrequencySetEditor
     {
         var listed = list.Where(f => f.IsUsable)
             .DistinctBy(f => f.Frequency.Trim())
-            .Select(f => new FrequencyChoice(FrequencyMode.Override, f.Frequency.Trim(), LabelFor(f)))
+            .Select(f => new FrequencyChoice(FrequencyMode.Override, f.Frequency.Trim(), LabelFor(f),
+                ListLabel: ListLabelFor(f)))
             .ToList();
         HasListed = listed.Count > 0;
         Rows.Clear();
@@ -146,20 +160,21 @@ public sealed class FrequencySetEditor
     public Dictionary<FrequencyRole, FrequencySetting> ToDictionary() =>
         Rows.Where(r => r.Selected.Mode != FrequencyMode.Off).ToDictionary(r => r.Role, r => r.ToSetting());
 
-    /// <summary>A listed frequency as its dropdown entry: "Replace with 121.800, Ground South (SFO_S_GND)".</summary>
-    public static string LabelFor(AirportFrequency f)
+    /// <summary>A listed frequency as the closed dropdown shows it: "Replace with Ground South, 121.800 (SFO_S_GND)".</summary>
+    public static string LabelFor(AirportFrequency f) =>
+        Messages.Get(Msg.ChoiceFrequencyReplace, new { entry = ListLabelFor(f) });
+
+    /// <summary>A listed frequency under the "Replace with" heading: "Ground South, 121.800 (SFO_S_GND)".</summary>
+    public static string ListLabelFor(AirportFrequency f)
     {
         var frequency = f.Frequency.Trim();
-        var label = (f.Name, f.Login) switch
+        return (f.Name, f.Login) switch
         {
-            ({ } name, { } login) => Messages.Get(Msg.FrequencyNameAndLogin, new { name, login }),
-            ({ } name, null) => name,
-            (null, { } login) => login,
-            _ => null,
+            ({ } name, { } login) => Messages.Get(Msg.ChoiceFrequencyListed, new { name, frequency, login }),
+            ({ } name, null) => Messages.Get(Msg.ChoiceFrequencyListedNamed, new { name, frequency }),
+            (null, { } login) => Messages.Get(Msg.ChoiceFrequencyListedLogin, new { frequency, login }),
+            _ => frequency,
         };
-        return label is null
-            ? Messages.Get(Msg.ChoiceFrequencyReplace, new { frequency })
-            : Messages.Get(Msg.ChoiceFrequencyReplaceLabeled, new { frequency, label });
     }
 
     /// <summary>The position's name as the settings show it, such as "Ground".</summary>

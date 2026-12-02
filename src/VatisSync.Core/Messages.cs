@@ -171,10 +171,13 @@ public static class Msg
     public static readonly MessageKey ChoiceThemeDark = new("choice.theme-dark");
     public static readonly MessageKey ChoiceFrequencyKeep = new("choice.frequency-keep");
     public static readonly MessageKey ChoiceFrequencyRemove = new("choice.frequency-remove");
-    public static readonly MessageKey ChoiceFrequencyReplace = new("choice.frequency-replace", "frequency");
-    public static readonly MessageKey ChoiceFrequencyReplaceLabeled = new("choice.frequency-replace-labeled", "frequency", "label");
+    public static readonly MessageKey ChoiceFrequencyReplace = new("choice.frequency-replace", "entry");
     public static readonly MessageKey ChoiceFrequencyNotListed = new("choice.frequency-not-listed", "frequency");
-    public static readonly MessageKey FrequencyNameAndLogin = new("frequency.name-and-login", "name", "login");
+    public static readonly MessageKey ChoiceFrequencyReplaceHeading = new("choice.frequency-replace-heading");
+    public static readonly MessageKey ChoiceFrequencyListed = new("choice.frequency-listed", "name", "frequency", "login");
+    public static readonly MessageKey ChoiceFrequencyListedNamed = new("choice.frequency-listed-named", "name", "frequency");
+    public static readonly MessageKey ChoiceFrequencyListedLogin = new("choice.frequency-listed-login", "frequency", "login");
+    public static readonly MessageKey ChoiceFrequencyNotListedShort = new("choice.frequency-not-listed-short", "frequency");
 
     // Positions
     public static readonly MessageKey PositionClearanceDelivery = new("position.clearance-delivery");

@@ -230,7 +230,14 @@ public sealed class MainViewModelTests : IDisposable
         var vm = await Listed();
 
         var labels = await On(vm, v => Row(v.Airports[0], FrequencyRole.Ground).Choices.Select(c => c.Label).ToList());
-        Assert.Equal(["Keep as is", "Remove", "Replace with 121.800, Ground South (SFO_S_GND)", "Replace with 120.500, Local South"], labels);
+        Assert.Equal(["Keep as is", "Remove", "Replace with", "Replace with Ground South, 121.800 (SFO_S_GND)", "Replace with Local South, 120.500"], labels);
+
+        // Inside the open list the frequencies sit under a "Replace with" heading that cannot be picked.
+        var shown = await On(vm, v => Row(v.Airports[0], FrequencyRole.Ground).Choices.Select(c => c.ShownInList).ToList());
+        Assert.Equal(["Keep as is", "Remove", "Replace with", "Ground South, 121.800 (SFO_S_GND)", "Local South, 120.500"], shown);
+        var heading = await On(vm, v => Row(v.Airports[0], FrequencyRole.Ground).Choices[2]);
+        Assert.True(heading.IsHeading);
+        Assert.False(heading.Selectable);
         Assert.Equal("120.500", await On(vm, v => Row(v.Airports[0], FrequencyRole.Tower).Selected.Frequency));
 
         // A frequency the file no longer lists stays shown, cannot be picked again, and the Summary says why.
